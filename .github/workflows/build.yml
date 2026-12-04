@@ -18,3 +18,4 @@ jobs:
         with:
           name: BildSortierer-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+                galerie/build/outputs/apk/debug/galerie-debug.apk
