@@ -167,6 +167,24 @@ class MainActivity : ComponentActivity() {
         header("6. Kopieren")
         button("▶ Kopieren starten / fortsetzen") { confirmCopy() }
 
+        header("📶 Neue Bilder an PC senden (WLAN)")
+        text("Am PC das Bild-Sortierer-Programm starten. Im schwarzen Fenster stehen Adresse und Code. Es werden nur Bilder gesendet, die der PC noch nicht hat.", 13f)
+        val adrFeld = EditText(this).apply {
+            hint = "PC-Adresse, z. B. 192.168.178.20:8765"; setText(prefs.pcAdresse); setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        }
+        col.addView(adrFeld)
+        val codeFeld = EditText(this).apply {
+            hint = "Code (4 Ziffern)"; setText(prefs.pcCode); setSingleLine(); inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        col.addView(codeFeld)
+        button("▶ Neue Bilder an PC senden") {
+            prefs.pcAdresse = adrFeld.text.toString().trim()
+            prefs.pcCode = codeFeld.text.toString().trim()
+            if (prefs.pcAdresse.isBlank() || prefs.pcCode.isBlank()) toast("Bitte Adresse und Code eintragen.")
+            else startWork(WorkService.SEND)
+        }
+
         header("Ergebnis")
         resultTv = TextView(this).apply {
             textSize = 12f; typeface = Typeface.MONOSPACE; setTextIsSelectable(true); setTextColor(Color.rgb(20, 20, 20))
