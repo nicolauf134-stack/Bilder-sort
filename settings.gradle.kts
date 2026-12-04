@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "BildSortierer"
 include(":app")
+include(":galerie")
