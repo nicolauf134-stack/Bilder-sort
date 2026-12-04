@@ -1,0 +1,272 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bild-Galerie</title>
+<style>
+:root{--bg:#0f1117;--panel:#181b24;--panel2:#20242f;--line:#2a2f3d;--text:#e8eaf0;--muted:#9aa1b2;--acc:#6c8cff;--acc2:#8f6cff;--red:#ff5c6c;--green:#3ecf8e;--amber:#ffb547}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+input,button,select{font:inherit;color:var(--text)}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+button:active{transform:scale(.97)}
+button.prim{background:linear-gradient(90deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:600}
+button.rot{color:var(--red)}
+.top{position:sticky;top:0;z-index:20;background:rgba(15,17,23,.92);backdrop-filter:blur(10px);padding:10px 12px 8px;border-bottom:1px solid #1d212b}
+.titel{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.titel h1{font-size:20px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titel .stats{color:var(--muted);font-size:12px}
+.suche{width:100%;font-size:16px;padding:11px 14px 11px 38px;border-radius:12px;border:1px solid var(--line);background:var(--panel2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239aa1b2' stroke-width='2.4'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>") no-repeat 12px center;outline:none}
+.suche:focus{border-color:var(--acc)}
+main{padding:12px 12px 150px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:var(--panel);border:1px solid #232836;border-radius:16px;padding:10px 6px 9px;text-align:center}
+.card:active{transform:scale(.97)}
+.face{width:78px;height:78px;border-radius:50%;object-fit:cover;background:#2a2f3c;display:block;margin:0 auto 7px;border:2px solid #2a2f3c}
+.card .name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .n{color:var(--muted);font-size:11px;margin-top:2px}
+.card.unw{border-style:dashed}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.ph{position:relative;aspect-ratio:1;background:#1a1e27;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.ph img.ok{opacity:1}
+.ph .chk{display:none;position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35)}
+.sel-an .ph .chk{display:block}
+.ph.sel .chk{background:var(--acc);border-color:var(--acc)}
+.ph.sel .chk::after{content:"✓";color:#fff;font-size:14px;position:absolute;left:5px;top:1px}
+.ph.sel img{opacity:.75}
+.kopf{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
+.kopf .face{width:70px;height:70px;margin:0}
+.kopf input{flex:1;min-width:0;font-size:20px;font-weight:700;background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 8px}
+.kopf input:focus{border-color:var(--line);background:var(--panel2);outline:none}
+.reihe{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.reihe button{flex:1;min-width:120px}
+.leiste{position:fixed;left:0;right:0;bottom:64px;z-index:25;background:rgba(24,27,36,.97);border-top:1px solid var(--line);padding:10px 12px;display:none;gap:8px;align-items:center}
+.leiste.an{display:flex}
+.leiste .info{color:var(--muted);font-size:13px;flex:1}
+nav{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:30;background:#12151d;border-top:1px solid #1f2430;display:flex}
+nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none;font-size:11px}
+nav a b{font-size:21px;font-weight:400;line-height:1}
+nav a.on{color:var(--text)}
+nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
+.hinweis{color:var(--muted);font-size:13px;line-height:1.45;margin:2px 2px 12px}
+.leer{color:var(--muted);text-align:center;padding:50px 20px;line-height:1.6}
+/* Großansicht */
+#lb{position:fixed;inset:0;background:#000;z-index:60;display:none;align-items:center;justify-content:center}
+#lb img{max-width:100%;max-height:100%;object-fit:contain}
+#lb .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);border:0;font-size:20px}
+#lb .cap{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(--muted);font-size:12px}
+#lb .zu{position:absolute;bottom:44px;left:50%;transform:translateX(-50%);display:none}
+/* Suche/Zuordnen-Sheet */
+#pk{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:none;align-items:flex-end}
+#pk .box{background:var(--panel);width:100%;height:86%;border-radius:20px 20px 0 0;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+#pk .griff{width:44px;height:5px;border-radius:3px;background:#3a4054;margin:8px auto 4px}
+#pk .kopfz{display:flex;gap:10px;align-items:center;padding:6px 12px 10px}
+#pk .kopfz img{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#2a2f3c}
+#pk .kopfz .t{font-weight:600}
+#pk .liste{flex:1;overflow-y:auto;padding:4px 8px 20px}
+.it{display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:12px}
+.it:active,.it.on{background:var(--panel2)}
+.it img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#2a2f3c}
+.it .c{margin-left:auto;color:var(--muted);font-size:12px}
+.it.neu{color:var(--green);font-weight:600}
+.it.unw{color:var(--amber)}
+.abschnitt{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em;padding:10px 8px 4px}
+/* Swipe */
+#sw{position:fixed;inset:0;bottom:64px;display:flex;flex-direction:column;padding:10px 12px 12px}
+.stapel{position:relative;flex:1;margin:6px 0 12px}
+.karte{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#151821;box-shadow:0 14px 40px rgba(0,0,0,.5);touch-action:none;will-change:transform}
+.karte img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.karte.hinten{transform:scale(.95) translateY(10px);opacity:.6}
+.stempel{position:absolute;top:24px;padding:8px 14px;border:3px solid;border-radius:12px;font-weight:800;font-size:22px;letter-spacing:.05em;opacity:0;transform:rotate(-12deg)}
+.st-zu{left:20px;color:var(--green);border-color:var(--green)}
+.st-weiter{right:20px;color:var(--muted);border-color:var(--muted);transform:rotate(12deg)}
+.st-unw{left:50%;top:auto;bottom:30px;transform:translateX(-50%);color:var(--amber);border-color:var(--amber)}
+.knoepfe{display:flex;justify-content:space-around;align-items:center;gap:10px}
+.rund{width:64px;height:64px;border-radius:50%;font-size:26px;display:flex;align-items:center;justify-content:center;padding:0;background:var(--panel)}
+.rund.gross{width:76px;height:76px;font-size:30px;background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff}
+.rund small{display:block}
+.klein{width:48px;height:48px;font-size:20px}
+.swinfo{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;padding:0 4px}
+.feld{background:var(--panel);border:1px solid #232836;border-radius:16px;padding:14px;margin-bottom:12px}
+.feld h3{margin:0 0 8px;font-size:16px}
+.feld input{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);margin:4px 0 8px;outline:none}
+.ok{color:var(--green)}.warn{color:var(--amber)}
+.balken{height:6px;border-radius:3px;background:#262b38;overflow:hidden;margin-top:8px}
+.balken div{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
+#toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%) translateY(20px);background:#262b38;border:1px solid #39405a;padding:11px 16px;border-radius:12px;opacity:0;transition:.22s;z-index:90;max-width:90vw;text-align:center;font-size:14px;pointer-events:none}
+#toast.an{opacity:1;transform:translateX(-50%) translateY(0)}
+</style></head><body>
+<div id="app"></div>
+<nav>
+<a href="#/" id="n1"><b>◉</b>Personen</a>
+<a href="#/swipe" id="n2"><b>⇆</b>Swipen</a>
+<a href="#/ohne" id="n3"><b>▦</b>Nicht zugeordnet</a>
+<a href="#/einst" id="n4"><b>⚙</b>Einrichten</a>
+</nav>
+<div class="leiste" id="leiste"></div>
+<div id="lb"><img id="lbimg"><button class="x" onclick="lbZu()">✕</button><button class="prim zu" id="lbzu" onclick="lbZuordnen()">Zuordnen</button><div class="cap" id="lbcap"></div></div>
+<div id="pk" onclick="if(event.target.id==='pk')pkZu()"><div class="box">
+<div class="griff"></div>
+<div class="kopfz"><img id="pkimg"><div><div class="t" id="pkt">Zuordnen</div><div class="hinweis" style="margin:0" id="pkh">Ordner suchen und antippen</div></div></div>
+<div style="padding:0 12px"><input class="suche" id="pkq" placeholder="Ordner suchen …" autocomplete="off" oninput="pkRender()" onkeydown="if(event.key==='Enter'&&pkTreffer.length){pkWahl(0);event.preventDefault()}"></div>
+<div class="liste" id="pkl"></div></div></div>
+<div id="toast"></div>
+<script>
+// ================= Grundlagen =================
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('an');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('an'),2300)}
+async function api(u,d){const r=await fetch(u,d?{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(d)}:{});const j=await r.json();if(j.fehler){toast('Fehler: '+j.fehler);throw j.fehler}return j}
+let P=[],PM={},CV=0,ST={};
+const cover=p=>'/cover/'+p.id+'?v='+CV;
+const benannt=p=>!/^Person_\d+$/.test(p.name);
+async function laden(){const j=await api('/api/personen');P=j.personen;CV=j.cv;PM={};P.forEach(p=>PM[p.id]=p);ST=j;return j}
+function nav(n){[1,2,3,4].forEach(i=>$('#n'+i).classList.toggle('on',i===n))}
+function leiste(html){const l=$('#leiste');if(html){l.innerHTML=html;l.classList.add('an')}else{l.classList.remove('an');l.innerHTML=''}}
+let zuletzt=JSON.parse(localStorage.getItem('zuletzt')||'[]');
+function merke(id){zuletzt=[id,...zuletzt.filter(x=>x!==id)].slice(0,10);localStorage.setItem('zuletzt',JSON.stringify(zuletzt))}
+
+// ================= Personen =================
+let suchText='';
+async function zeigePersonen(){nav(1);leiste(null);await laden();
+const ohneP=P.filter(p=>!p.unwichtig);
+$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Personen</h1><span class="stats">${ohneP.length} Ordner · ${ST.zugeordnet.toLocaleString('de')} Bilder</span></div>
+<input class="suche" id="ps" placeholder="Ordner suchen …" value="${esc(suchText)}" oninput="suchText=this.value;renderPersonen()"></div><main id="pm"></main>`;renderPersonen()}
+function renderPersonen(){const q=suchText.trim().toLowerCase();
+let L=P.filter(p=>p.name.toLowerCase().includes(q));
+L.sort((a,b)=>(a.unwichtig-b.unwichtig)||(benannt(b)-benannt(a))||(b.anzahl-a.anzahl));
+if(!P.length){$('#pm').innerHTML=`<div class="leer">Noch keine Ordner.<br>Unter <b>Einrichten</b> die Sortierung vom PC übernehmen.</div>`;return}
+if(!L.length){$('#pm').innerHTML=`<div class="leer">Kein Ordner gefunden.</div>`;return}
+$('#pm').innerHTML='<div class="grid">'+L.map(p=>`<div class="card ${p.unwichtig?'unw':''}" onclick="location.hash='#/p/${p.id}'"><img class="face" loading="lazy" src="${cover(p)}"><div class="name">${p.unwichtig?'🗑 ':''}${esc(p.name)}</div><div class="n">${p.anzahl} Bilder</div></div>`).join('')+'</div>'}
+
+// ================= Einzelner Ordner =================
+let aktuell=[],auswahl=false,aktPid=null;
+async function zeigePerson(id){nav(1);aktPid=id;auswahl=false;leiste(null);if(!PM[id])await laden();const p=PM[id];if(!p){location.hash='#/';return}
+const j=await api('/api/person?id='+id);aktuell=j.bilder;lbModus='person';
+$('#app').innerHTML=`<div class="top"><div class="titel"><button onclick="history.back()" style="padding:8px 12px">‹</button><h1>${esc(p.name)}</h1><span class="stats">${j.bilder.length} Bilder</span></div></div><main>
+<div class="kopf"><img class="face" src="${cover(p)}"><input id="pn" value="${esc(p.name)}" onkeydown="if(event.key==='Enter'){this.blur()}" onchange="umbenennen(${id})"></div>
+<div class="reihe"><button onclick="zusammenWaehlen(${id})">⇄ Zusammenführen mit …</button><button id="selb" onclick="auswahlUmschalten()">☐ Bilder auswählen</button></div>
+${p.unwichtig?'<div class="hinweis">Bilder, die du beim Swipen als unwichtig markiert hast. Auswählen → „Zurück“ legt sie wieder zu „Nicht zugeordnet“.</div>':''}
+<div class="photos" id="photos">`+j.bilder.map((b,i)=>`<div class="ph" data-id="${b.id}" onclick="phTipp(this,${i})"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')+`</div>${j.bilder.length?'':'<div class="leer">Keine Bilder in diesem Ordner.</div>'}</main>`;window.scrollTo(0,0)}
+function phTipp(el,i){if(auswahl){el.classList.toggle('sel');selInfo()}else lbAuf(i)}
+function gewaehlt(){return [...document.querySelectorAll('.ph.sel')].map(e=>+e.dataset.id)}
+function selInfo(){const n=gewaehlt().length;const i=$('#selinfo');if(i)i.textContent=n+' ausgewählt'}
+function auswahlUmschalten(){auswahl=!auswahl;$('#photos').classList.toggle('sel-an',auswahl);$('#selb').textContent=auswahl?'✓ Fertig':'☐ Bilder auswählen';
+if(!auswahl){document.querySelectorAll('.ph.sel').forEach(e=>e.classList.remove('sel'));leiste(null);return}
+const unw=PM[aktPid]&&PM[aktPid].unwichtig;
+leiste(`<span class="info" id="selinfo">0 ausgewählt</span><button onclick="verschiebenWaehlen()">Verschieben …</button><button class="rot" onclick="entfernen()">${unw?'Zurück':'Entfernen'}</button>`)}
+async function umbenennen(id){const n=$('#pn').value.trim();if(!n||n===PM[id].name)return;const j=await api('/api/umbenennen',{id,name:n});toast('Umbenannt in „'+j.name+'“');await laden()}
+function zusammenWaehlen(id){picker({titel:'Zusammenführen',hinweis:`Alle Bilder von „${PM[id].name}“ in diesen Ordner:`,bild:cover(PM[id]),ausser:id,keineNeue:true},async z=>{if(!confirm(`„${PM[id].name}“ mit „${PM[z].name}“ zusammenführen?`))return;await api('/api/zusammen',{von:id,nach:z});toast('Zusammengeführt');await laden();location.replace('#/p/'+z)})}
+function verschiebenWaehlen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}
+picker({titel:'Verschieben',hinweis:ids.length+' Bild(er) verschieben nach:',bild:'/thumb/'+ids[0],ausser:aktPid},async(z,neu)=>{if(neu){await api('/api/neue_person',{name:neu,bilder:ids});await api('/api/entfernen',{person:aktPid,bilder:ids})}else await api('/api/verschieben',{von:aktPid,nach:z,bilder:ids});toast(ids.length+' Bild(er) verschoben');zeigePerson(aktPid)})}
+async function entfernen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/entfernen',{person:aktPid,bilder:ids});toast(ids.length+' Bild(er) → Nicht zugeordnet');zeigePerson(aktPid)}
+
+// ================= Nicht zugeordnet (Raster) =================
+let ohneSeite=0;const PRO=180;let ohneAlle=[];
+async function zeigeOhne(){nav(3);auswahl=true;lbModus='ohne';await laden();const j=await api('/api/ohne');ohneAlle=j.bilder;renderOhne()}
+function renderOhne(){aktuell=ohneAlle.slice(ohneSeite*PRO,(ohneSeite+1)*PRO);const seiten=Math.max(1,Math.ceil(ohneAlle.length/PRO));if(ohneSeite>=seiten)ohneSeite=seiten-1;
+$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Nicht zugeordnet</h1><span class="stats">${ohneAlle.length.toLocaleString('de')} Bilder</span></div></div><main>
+<div class="hinweis">Antippen zum Auswählen, dann unten „Zuordnen“. Schneller geht's mit <b>Swipen</b> unten in der Leiste.</div>
+<div class="reihe"><button class="prim" onclick="location.hash='#/swipe'">⇆ Jetzt swipen</button></div>
+<div class="photos sel-an" id="photos">`+aktuell.map((b,i)=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')+`</div>
+<div class="reihe" style="margin-top:14px;justify-content:center">${ohneSeite>0?`<button onclick="ohneSeite--;renderOhne();scrollTo(0,0)">‹ Zurück</button>`:''}<span class="hinweis" style="align-self:center;margin:0">Seite ${ohneSeite+1}/${seiten}</span>${ohneSeite+1<seiten?`<button onclick="ohneSeite++;renderOhne();scrollTo(0,0)">Weiter ›</button>`:''}</div>
+${ohneAlle.length?'':'<div class="leer">Alles zugeordnet! 🎉</div>'}</main>`;
+leiste(`<span class="info" id="selinfo">0 ausgewählt</span><button onclick="ohneAnsehen()">🔍</button><button onclick="ohneUnwichtig()">🗑</button><button class="prim" onclick="ohneZuordnen()">Zuordnen …</button>`)}
+function ohneAnsehen(){const ids=gewaehlt();const i=ids.length?aktuell.findIndex(b=>b.id===ids[0]):0;if(aktuell.length)lbAuf(Math.max(0,i))}
+async function ohneUnwichtig(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/unwichtig',{bilder:ids});toast(ids.length+' → Unwichtig');ohneWeg(ids)}
+function ohneZuordnen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}zuordnen(ids,()=>ohneWeg(ids))}
+function ohneWeg(ids){ohneAlle=ohneAlle.filter(b=>!ids.includes(b.id));renderOhne()}
+
+// ================= Zuordnen mit Suche =================
+let pkCb=null,pkOpt={},pkTreffer=[];
+function picker(opt,cb){pkOpt=opt;pkCb=cb;$('#pkt').textContent=opt.titel||'Zuordnen';$('#pkh').textContent=opt.hinweis||'Ordner suchen und antippen';$('#pkimg').src=opt.bild||'';$('#pkq').value='';$('#pk').style.display='flex';pkRender();setTimeout(()=>$('#pkq').focus(),60)}
+function pkZu(){$('#pk').style.display='none';if(pkOpt.abbruch)pkOpt.abbruch()}
+function pkRender(){const q=$('#pkq').value.trim().toLowerCase();
+let L=P.filter(p=>!p.unwichtig&&p.id!==pkOpt.ausser&&p.name.toLowerCase().includes(q));
+const rang=p=>{const i=zuletzt.indexOf(p.id);return i<0?999:i};
+L.sort((a,b)=>{if(q){const sa=a.name.toLowerCase().startsWith(q)?0:1,sb=b.name.toLowerCase().startsWith(q)?0:1;if(sa!==sb)return sa-sb}return rang(a)-rang(b)||(benannt(b)-benannt(a))||a.name.localeCompare(b.name,'de',{numeric:true})});
+pkTreffer=L.slice(0,80);
+let h='';
+if(!q&&zuletzt.some(id=>PM[id]))h+='<div class="abschnitt">Zuletzt & alle Ordner</div>';
+h+=pkTreffer.map((p,i)=>`<div class="it" onclick="pkWahl(${i})"><img loading="lazy" src="${cover(p)}"><span>${esc(p.name)}</span><span class="c">${p.anzahl}</span></div>`).join('');
+if(q&&!pkOpt.keineNeue)h+=`<div class="it neu" onclick="pkNeu()">＋ Neuer Ordner „${esc($('#pkq').value.trim())}“</div>`;
+if(!pkTreffer.length&&!q)h+='<div class="leer">Keine Ordner vorhanden.</div>';
+$('#pkl').innerHTML=h}
+function pkWahl(i){const p=pkTreffer[i];if(!p)return;const cb=pkCb;pkOpt.abbruch=null;$('#pk').style.display='none';merke(p.id);cb&&cb(p.id,null)}
+function pkNeu(){const n=$('#pkq').value.trim();if(!n)return;const cb=pkCb;pkOpt.abbruch=null;$('#pk').style.display='none';cb&&cb(null,n)}
+function zuordnen(ids,fertig,abbruch){picker({titel:'Zuordnen',hinweis:ids.length>1?ids.length+' Bilder zuordnen zu:':'Zu welchem Ordner?',bild:'/thumb/'+ids[0],abbruch},async(z,neu)=>{
+let name,ziel=z;if(neu){const j=await api('/api/neue_person',{name:neu,bilder:ids});merke(j.id);name=j.name;ziel=j.id}else{await api('/api/hinzufuegen',{nach:z,bilder:ids});name=PM[z].name}
+toast('→ '+name);await laden();fertig&&fertig(ziel)})}
+
+// ================= Großansicht =================
+let lbI=0,lbModus='person';
+function lbAuf(i){lbI=i;lbZeig();$('#lbzu').style.display=lbModus==='ohne'?'block':'none';$('#lb').style.display='flex'}
+function lbZeig(){const b=aktuell[lbI];if(!b)return;$('#lbimg').src='/bild/'+b.id;$('#lbcap').textContent=(lbI+1)+' / '+aktuell.length;[lbI+1,lbI-1].forEach(k=>{if(aktuell[k])new Image().src='/bild/'+aktuell[k].id})}
+function lbNav(d){if(!aktuell.length)return;lbI=(lbI+d+aktuell.length)%aktuell.length;lbZeig()}
+function lbZu(){$('#lb').style.display='none'}
+function lbZuordnen(){const b=aktuell[lbI];if(!b)return;zuordnen([b.id],()=>{ohneAlle=ohneAlle.filter(x=>x.id!==b.id);aktuell=aktuell.filter(x=>x.id!==b.id);if(!aktuell.length){lbZu();renderOhne();return}if(lbI>=aktuell.length)lbI=0;lbZeig();renderOhne()})}
+(()=>{let x0=null;const lb=$('#lb');lb.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});lb.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)lbNav(dx<0?1:-1);x0=null})})();
+
+// ================= Swipen =================
+let swList=[],swPos=0,swVerlauf=[];
+async function zeigeSwipe(){nav(2);leiste(null);await laden();const j=await api('/api/ohne');swList=j.bilder;swPos=0;swVerlauf=[];
+$('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ zuordnen · ← weiter · ↑ unwichtig</span></div><div class="stapel" id="stapel"></div>
+<div class="knoepfe"><button class="rund klein" onclick="swRueck()" title="Rückgängig">↶</button><button class="rund" onclick="swAktion('weiter')" title="Weiter">✕</button>
+<button class="rund gross" onclick="swAktion('zu')" title="Zuordnen">★</button><button class="rund" onclick="swAktion('unw')" title="Unwichtig">🗑</button><button class="rund klein" onclick="swGross()" title="Groß">⤢</button></div></div>`;
+swRender()}
+function swRender(){const st=$('#stapel');if(!st)return;$('#swn').textContent=swList.length?`noch ${(swList.length-swPos).toLocaleString('de')} Bilder`:'';
+if(swPos>=swList.length){st.innerHTML=`<div class="leer">${swList.length?'Durch! Alle Bilder angesehen.<br><br><button onclick="zeigeSwipe()">Nochmal von vorn</button>':'Keine nicht zugeordneten Bilder. 🎉'}</div>`;return}
+const b=swList[swPos],n=swList[swPos+1];
+st.innerHTML=(n?`<div class="karte hinten"><img src="/bild/${n.id}"></div>`:'')+`<div class="karte" id="karte"><img src="/bild/${b.id}"><div class="stempel st-zu">ZUORDNEN</div><div class="stempel st-weiter">WEITER</div><div class="stempel st-unw">UNWICHTIG</div></div>`;
+if(swList[swPos+2])new Image().src='/bild/'+swList[swPos+2].id;
+swZiehen($('#karte'))}
+function swZiehen(k){let sx=0,sy=0,dx=0,dy=0,an=false;
+k.addEventListener('touchstart',e=>{an=true;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=dy=0;k.style.transition='none'},{passive:true});
+k.addEventListener('touchmove',e=>{if(!an)return;dx=e.touches[0].clientX-sx;dy=e.touches[0].clientY-sy;k.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;
+k.querySelector('.st-zu').style.opacity=Math.max(0,Math.min(1,dx/110));k.querySelector('.st-weiter').style.opacity=Math.max(0,Math.min(1,-dx/110));k.querySelector('.st-unw').style.opacity=Math.max(0,Math.min(1,-dy/120)*(Math.abs(dx)<80?1:0))},{passive:true});
+k.addEventListener('touchend',()=>{an=false;k.style.transition='transform .25s';
+if(dx>110)swAktion('zu');else if(dx<-110)swAktion('weiter');else if(dy<-130&&Math.abs(dx)<90)swAktion('unw');else{k.style.transform='';k.querySelectorAll('.stempel').forEach(s=>s.style.opacity=0)}})}
+function swWeg(richtung){const k=$('#karte');if(!k)return Promise.resolve();k.style.transition='transform .28s, opacity .28s';
+k.style.transform=richtung==='rechts'?'translate(130%,0) rotate(18deg)':richtung==='links'?'translate(-130%,0) rotate(-18deg)':'translate(0,-130%)';k.style.opacity='0';return new Promise(r=>setTimeout(r,260))}
+function swZurueckSchnappen(){const k=$('#karte');if(!k)return;k.style.transition='transform .25s';k.style.transform='';k.style.opacity='1';k.querySelectorAll('.stempel').forEach(s=>s.style.opacity=0)}
+async function swAktion(a){const b=swList[swPos];if(!b)return;
+if(a==='weiter'){await swWeg('links');swVerlauf.push({id:b.id,a:'weiter'});swPos++;swRender()}
+else if(a==='unw'){await swWeg('oben');const j=await api('/api/unwichtig',{bilder:[b.id]});swVerlauf.push({id:b.id,a:'unw',ziel:j.id});swPos++;toast('🗑 Unwichtig');swRender()}
+else if(a==='zu'){const k=$('#karte');if(k){k.style.transition='transform .2s';k.style.transform='translate(40px,0) rotate(3deg)'}
+zuordnen([b.id],async z=>{await swWeg('rechts');swVerlauf.push({id:b.id,a:'zu',ziel:z});swPos++;swRender()},()=>swZurueckSchnappen())}}
+async function swRueck(){const v=swVerlauf.pop();if(!v){toast('Nichts rückgängig zu machen');return}
+if(v.a!=='weiter'&&v.ziel)await api('/api/entfernen',{person:v.ziel,bilder:[v.id]});
+swPos=Math.max(0,swPos-1);if(swList[swPos].id!==v.id){swList.splice(swPos,0,{id:v.id})}toast('↶ Rückgängig');swRender()}
+function swGross(){const b=swList[swPos];if(!b)return;aktuell=[b];lbModus='swipe';lbAuf(0)}
+
+// ================= Einrichten =================
+let einstTimer=null;
+async function zeigeEinst(){nav(4);leiste(null);const s=await api('/api/status');
+$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Einrichten</h1></div></div><main>
+<div class="feld"><h3>1. Speicherzugriff</h3>${s.zugriff?'<div class="ok">✓ Erlaubt</div>':'<div class="hinweis">Nötig, damit die App deine (auch versteckten) Bilder lesen kann.</div><button class="prim" onclick="Android.zugriffAnfragen()">Zugriff erlauben</button>'}</div>
+<div class="feld"><h3>2. Bilder-Ordner auf dem Handy</h3><div class="hinweis">Wo liegen deine Fotos? z. B. <b>.privacy_safe/picture</b> (🔒 = versteckt, steht oben in der Liste). Die Bilder werden nur gelesen.</div>
+${s.quellen.map(q=>`<div class="it"><span>📁 ${esc(q.replace(/^\/storage\/emulated\/0/,'Interner Speicher'))}</span><button class="c rot" style="padding:6px 10px" onclick="quelleWeg(${esc(JSON.stringify(q))})">✕</button></div>`).join('')||'<div class="warn">Noch kein Ordner gewählt.</div>'}
+<button onclick="Android.ordnerWaehlen()" style="margin-top:8px">＋ Ordner wählen</button></div>
+<div class="feld"><h3>3. Vom PC übernehmen</h3><div class="hinweis">Am PC das Bild-Sortierer-Programm starten. Adresse und Code stehen im schwarzen Fenster. Übernommen werden alle Ordner, Namen und Zuordnungen. Fehlende Bilder werden vom PC geladen.</div>
+<input id="pc" placeholder="PC-Adresse, z. B. 192.168.178.20:8765" value="${esc(s.pc)}" inputmode="url"><input id="code" placeholder="Code" value="${esc(s.code)}" inputmode="numeric">
+<button class="prim" onclick="importStart(false)" style="width:100%">⇣ Sortierung vom PC übernehmen</button>
+${s.bilder?'<div class="hinweis" style="margin-top:8px">⚠ Übernehmen ersetzt die Sortierung in der App durch die vom PC.</div>':''}
+<div id="imp" style="margin-top:10px"></div></div>
+<div class="feld"><h3>Stand</h3><div class="hinweis" style="margin:0">${s.bilder.toLocaleString('de')} Bilder in der App · ${s.zugeordnet.toLocaleString('de')} in Ordnern · ${s.ohne.toLocaleString('de')} nicht zugeordnet${s.fehlend?` · <span class="warn">${s.fehlend} fehlen noch</span> <button onclick="importStart(true)" style="padding:6px 10px">Fehlende vom PC laden</button>`:''}</div></div>
+</main>`;importAnzeige(s.import)}
+async function quelleWeg(p){await api('/api/quelle_entfernen',{pfad:p});zeigeEinst()}
+function ordnerGewaehlt(p){toast('Ordner gewählt');if(location.hash==='#/einst')zeigeEinst()}
+async function importStart(fehlende){if(!fehlende){const pc=$('#pc').value.trim(),code=$('#code').value.trim();if(!pc||!code){toast('Adresse und Code eintragen');return}await api('/api/einstellungen',{pc,code})}
+await api('/api/import',{fehlende});importPoll()}
+function importAnzeige(i){const e=$('#imp');if(!e||!i)return;if(!i.text){e.innerHTML='';return}
+e.innerHTML=`<div class="${i.laeuft?'':'ok'}" style="font-size:14px">${i.laeuft?'⟳ ':''}${esc(i.text)}</div>${i.laeuft&&i.gesamt?`<div class="balken"><div style="width:${Math.round(i.fertig*100/i.gesamt)}%"></div></div>`:''}`}
+function importPoll(){clearInterval(einstTimer);einstTimer=setInterval(async()=>{const s=await api('/api/status');importAnzeige(s.import);if(!s.import.laeuft){clearInterval(einstTimer);await laden();if(location.hash==='#/einst')zeigeEinst()}},900)}
+
+// ================= Navigation =================
+function route(){const h=location.hash||'#/';let m;lbZu();$('#pk').style.display='none';
+if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();else zeigePersonen()}
+function zurueck(){if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
+if(location.hash&&location.hash!=='#/'){history.back();return true}return false}
+function beiRueckkehr(){if(location.hash==='#/einst')zeigeEinst()}
+window.addEventListener('hashchange',route);
+(async()=>{try{const s=await api('/api/status');if(!s.bilder&&!location.hash)location.hash='#/einst';else route()}catch(e){route()}})();
+</script></body></html>
