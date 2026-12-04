@@ -1,0 +1,135 @@
+package de.nico.bildgalerie
+
+import android.content.Context
+import fi.iki.elonen.NanoHTTPD
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayInputStream
+import java.io.File
+
+/**
+ * Kleiner Server nur innerhalb des Handys (127.0.0.1) für die Oberfläche in der App.
+ * Liefert Daten und verkleinerte Bilder; Originale werden nur gelesen.
+ */
+class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
+    private val store = Store.get(ctx)
+    private val prefs = Prefs(ctx)
+    private val thumbs = File(ctx.cacheDir, "thumbs")
+
+    private fun json(o: Any, status: Response.Status = Response.Status.OK): Response =
+        newFixedLengthResponse(status, "application/json; charset=utf-8", o.toString())
+
+    private fun bild(b: ByteArray, cache: Boolean = true): Response =
+        newFixedLengthResponse(Response.Status.OK, "image/jpeg", ByteArrayInputStream(b), b.size.toLong()).apply {
+            if (cache) addHeader("Cache-Control", "public, max-age=604800")
+        }
+
+    private fun nichtGefunden() = newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "")
+
+    private fun ids(o: JSONObject, key: String = "bilder"): List<Long> {
+        val a = o.optJSONArray(key) ?: JSONArray()
+        return (0 until a.length()).map { a.getLong(it) }
+    }
+
+    override fun serve(s: IHTTPSession): Response {
+        val uri = s.uri
+        return try {
+            when {
+                uri == "/" || uri == "/index.html" -> {
+                    val html = ctx.assets.open("index.html").use { it.readBytes() }
+                    newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", ByteArrayInputStream(html), html.size.toLong())
+                }
+                uri.startsWith("/thumb/") -> thumb(uri.removePrefix("/thumb/").toLong())
+                uri.startsWith("/bild/") -> {
+                    val p = store.pfad(uri.removePrefix("/bild/").toLong()) ?: return nichtGefunden()
+                    Bilder.jpeg(File(p), 1800, 88)?.let { bild(it, false) } ?: nichtGefunden()
+                }
+                uri.startsWith("/cover/") -> {
+                    val pid = uri.removePrefix("/cover/").toLong()
+                    val f = File(ctx.filesDir, "covers/$pid.jpg")
+                    if (f.exists()) bild(f.readBytes())
+                    else store.erstesBild(pid)?.let { thumb(it) } ?: nichtGefunden()
+                }
+                uri.startsWith("/api/") -> {
+                    val body = if (s.method == Method.POST) {
+                        val m = HashMap<String, String>()
+                        s.parseBody(m)
+                        JSONObject(m["postData"] ?: "{}")
+                    } else JSONObject()
+                    json(api(uri, s.parameters, body))
+                }
+                else -> nichtGefunden()
+            }
+        } catch (e: Exception) {
+            json(JSONObject().put("fehler", e.message ?: e.javaClass.simpleName))
+        }
+    }
+
+    private fun thumb(id: Long): Response {
+        val cache = File(thumbs, "$id.jpg")
+        if (!cache.exists()) {
+            val p = store.pfad(id) ?: return nichtGefunden()
+            val b = Bilder.jpeg(File(p), 360, 78) ?: return nichtGefunden()
+            thumbs.mkdirs()
+            cache.writeBytes(b)
+            return bild(b)
+        }
+        return bild(cache.readBytes())
+    }
+
+    private fun api(uri: String, params: Map<String, List<String>>, d: JSONObject): Any {
+        fun param(n: String) = params[n]?.firstOrNull()
+        return when (uri) {
+            "/api/status" -> JSONObject()
+                .put("zugriff", MainActivity.hatZugriff())
+                .put("quellen", JSONArray(prefs.quellen))
+                .put("pc", prefs.pc).put("code", prefs.code)
+                .put("bilder", store.anzahlBilder()).put("fehlend", store.anzahlFehlend())
+                .put("zugeordnet", store.anzahlZugeordnet()).put("ohne", store.anzahlOhne())
+                .put("import", JSONObject().put("laeuft", Importer.laeuft).put("text", Importer.text)
+                    .put("fertig", Importer.fertig).put("gesamt", Importer.gesamt))
+            "/api/einstellungen" -> {
+                if (d.has("pc")) prefs.pc = d.getString("pc").trim()
+                if (d.has("code")) prefs.code = d.getString("code").trim()
+                JSONObject().put("ok", true)
+            }
+            "/api/quelle_entfernen" -> {
+                prefs.quellen = prefs.quellen.filter { it != d.getString("pfad") }
+                JSONObject().put("ok", true)
+            }
+            "/api/import" -> {
+                Importer.start(ctx, d.optBoolean("fehlende", false))
+                JSONObject().put("ok", true)
+            }
+            "/api/personen" -> JSONObject()
+                .put("personen", store.personen())
+                .put("bilder", store.anzahlBilder()).put("zugeordnet", store.anzahlZugeordnet())
+                .put("ohne", store.anzahlOhne()).put("cv", prefs.coverVersion)
+            "/api/person" -> JSONObject().put("bilder", store.bilderVon(param("id")!!.toLong()))
+            "/api/ohne" -> JSONObject().put("bilder", store.ohne())
+            "/api/umbenennen" -> {
+                val name = d.getString("name").trim().replace(Regex("[\\\\/:*?\"<>|\\n\\r\\t]"), "_").take(80)
+                if (name.isEmpty()) throw IllegalArgumentException("Name fehlt")
+                store.umbenennen(d.getLong("id"), name); JSONObject().put("ok", true).put("name", name)
+            }
+            "/api/zusammen" -> {
+                if (d.getLong("von") == d.getLong("nach")) throw IllegalArgumentException("Gleicher Ordner")
+                store.zusammen(d.getLong("von"), d.getLong("nach")); JSONObject().put("ok", true)
+            }
+            "/api/verschieben" -> { store.verschieben(d.getLong("von"), d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
+            "/api/entfernen" -> { store.entfernen(d.getLong("person"), ids(d)); JSONObject().put("ok", true) }
+            "/api/hinzufuegen" -> { store.hinzufuegen(d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
+            "/api/neue_person" -> {
+                val (id, name) = store.neuePerson(d.optString("name", ""))
+                store.hinzufuegen(id, ids(d))
+                JSONObject().put("ok", true).put("id", id).put("name", name)
+            }
+            "/api/unwichtig" -> {
+                val id = store.unwichtigId()
+                store.hinzufuegen(id, ids(d))
+                JSONObject().put("ok", true).put("id", id)
+            }
+            else -> JSONObject().put("fehler", "Unbekannt: $uri")
+        }
+    }
+}
