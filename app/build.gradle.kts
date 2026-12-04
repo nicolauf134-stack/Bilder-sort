@@ -1,3 +1,4 @@
+import java.security.KeyStore
 import java.util.Base64
 
 plugins {
@@ -12,7 +13,7 @@ val keystoreB64: File = file("debug-keystore.b64")
 val keystoreOk: Boolean = try {
     fixedKeystore.parentFile.mkdirs()
     fixedKeystore.writeBytes(Base64.getMimeDecoder().decode(keystoreB64.readText().trim()))
-    java.security.KeyStore.getInstance("JKS").apply {
+    KeyStore.getInstance("JKS").apply {
         fixedKeystore.inputStream().use { load(it, "android".toCharArray()) }
     }
     true
