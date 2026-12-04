@@ -28,6 +28,7 @@ class Copier(private val ctx: Context, private val db: Db, private val prefs: Pr
     private val sources: List<String> = prefs.sources.map { PathUtil.canon(it) }
     private val buf = ByteArray(512 * 1024)
     private val nomediaDone = HashSet<String>()
+    private val hideRoot: Boolean = prefs.hideCopies || (prefs.personOnly && db.countPrivate() > 0)
 
     private fun guard(f: File) {
         val p = f.canonicalPath
@@ -78,7 +79,7 @@ class Copier(private val ctx: Context, private val db: Db, private val prefs: Pr
         if (job.targetDir.contains("..")) throw SecurityException("Ungültiger Zielpfad")
 
         val root = File(targetRoot)
-        if (prefs.hideCopies) ensureNomedia(root)
+        if (hideRoot) ensureNomedia(root)
         if (job.targetDir == "Privat" || job.targetDir.startsWith("Privat/")) ensureNomedia(File(root, "Privat"))
 
         val dir = File(root, job.targetDir)
@@ -148,7 +149,7 @@ class Copier(private val ctx: Context, private val db: Db, private val prefs: Pr
                 if (stop()) break
                 try {
                     val p = copyOne(job)
-                    if (Build.VERSION.SDK_INT < 30 && !job.targetDir.startsWith("Privat") && !prefs.hideCopies) toScan += p
+                    if (Build.VERSION.SDK_INT < 30 && !job.targetDir.startsWith("Privat") && !hideRoot) toScan += p
                     done++; thisRun++
                 } catch (e: SecurityException) {
                     db.markFailed(job.copyId, e.message ?: "Sicherheitsstopp")

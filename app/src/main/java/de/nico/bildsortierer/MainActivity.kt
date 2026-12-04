@@ -21,6 +21,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.GridLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -147,12 +148,13 @@ class MainActivity : ComponentActivity() {
             it.toIntOrNull()?.let { v -> prefs.minClusterImages = v.coerceIn(2, 1000) }
         }
         button("▶ Personen gruppieren") { currentFocus?.clearFocus(); startWork(WorkService.CLUSTER) }
-        text("Gleicher Name bei mehreren Gruppen = gleiche Person (wird zusammengelegt). „x“ = keine echte Person, ignorieren.", 13f)
+        text("Tippe auf ein Gesicht, um alle Bilder dieser Gruppe anzusehen. Namen sind optional (sonst Person_001 …). Gleicher Name bei mehreren Gruppen = gleiche Person. „x“ = ignorieren.", 13f)
         clusterBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(clusterBox)
         button("💾 Namen speichern") { saveNames() }
 
         header("Optionen")
+        check("Nur nach Personen sortieren (Ordner Person_001 … direkt im Zielordner; Bilder ohne Person werden nicht kopiert)", prefs.personOnly) { prefs.personOnly = it }
         check("Bei mehreren Personen in JEDEN Personenordner kopieren (braucht mehr Platz)", prefs.copyAllPersons) { prefs.copyAllPersons = it }
         check("Unterordner nach Jahr", prefs.yearFolders) { prefs.yearFolders = it }
         check("Unbenannte Personen als Person_001 … ablegen", prefs.unnamedAsPerson) { prefs.unnamedAsPerson = it }
@@ -392,6 +394,8 @@ class MainActivity : ComponentActivity() {
             }
             val iv = ImageView(this)
             File(dir, "${c.id}.jpg").takeIf { it.exists() }?.let { iv.setImageBitmap(BitmapFactory.decodeFile(it.path)) }
+            iv.setOnClickListener { showCluster(c) }
+            row.setOnClickListener { showCluster(c) }
             row.addView(iv, LinearLayout.LayoutParams(dp(64), dp(64)))
             row.addView(TextView(this).apply { text = "  #${c.id}\n  ${c.images} Bilder"; textSize = 13f },
                 LinearLayout.LayoutParams(dp(96), ViewGroup.LayoutParams.WRAP_CONTENT))
@@ -401,6 +405,47 @@ class MainActivity : ComponentActivity() {
             clusterBox.addView(row)
         }
         if (rows.isEmpty()) clusterBox.addView(TextView(this).apply { text = "(noch keine Personen-Gruppen)"; textSize = 13f })
+    }
+
+    /** Zeigt bis zu 90 Bilder einer Personen-Gruppe als Raster. Tippen = groß ansehen. */
+    private fun showCluster(c: Db.ClusterRow) {
+        val cols = 3
+        val size = (resources.displayMetrics.widthPixels * 0.78f / cols).toInt()
+        val grid = GridLayout(this).apply { columnCount = cols }
+        val scroll = ScrollView(this).apply { addView(grid) }
+        val name = c.name.ifBlank { "Person_%03d".format(c.id) }
+        val dlg = AlertDialog.Builder(this)
+            .setTitle("$name · ${c.images} Bilder")
+            .setView(scroll)
+            .setPositiveButton("Schließen", null)
+            .show()
+        Thread {
+            val paths = db.clusterImagePaths(c.id, 90)
+            for (p in paths) {
+                if (!dlg.isShowing) break
+                val b = Decoder.decodeOriented(File(p), 300) ?: continue
+                runOnUiThread {
+                    if (dlg.isShowing) {
+                        val iv = ImageView(this).apply {
+                            setImageBitmap(b)
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            setPadding(dp(2), dp(2), dp(2), dp(2))
+                            setOnClickListener { showPhoto(p) }
+                        }
+                        grid.addView(iv, GridLayout.LayoutParams().apply { width = size; height = size })
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun showPhoto(path: String) {
+        val iv = ImageView(this).apply { adjustViewBounds = true }
+        AlertDialog.Builder(this).setView(iv).setPositiveButton("Schließen", null).show()
+        Thread {
+            val b = Decoder.decodeOriented(File(path), 1600)
+            runOnUiThread { if (b != null) iv.setImageBitmap(b) }
+        }.start()
     }
 
     private fun saveNames() {
