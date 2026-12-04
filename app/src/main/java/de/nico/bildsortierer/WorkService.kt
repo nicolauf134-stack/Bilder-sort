@@ -24,6 +24,7 @@ class WorkService : Service() {
         const val CLUSTER = "cluster"
         const val PLAN = "plan"
         const val COPY = "copy"
+        const val SEND = "send"
         const val STOP = "stop"
         private const val CHANNEL = "arbeit"
         private const val NOTIF_ID = 1
@@ -65,6 +66,7 @@ class WorkService : Service() {
                         ANALYZE -> "Schritt 3: Scannen und analysieren"
                         CLUSTER -> "Schritt 4: Personen gruppieren"
                         PLAN -> "Schritt 5: Vorschau berechnen"
+                        SEND -> "An PC senden"
                         else -> "Schritt 6: Kopieren"
                     }
                 )
@@ -73,6 +75,7 @@ class WorkService : Service() {
                     CLUSTER -> runCluster()
                     PLAN -> Planner(Db.get(this), Prefs(this)).plan()
                     COPY -> Copier(this, Db.get(this), Prefs(this)).run({ stopRequested }, ::report)
+                    SEND -> runSend()
                     else -> ""
                 }
                 Status.set(if (stopRequested) "Angehalten" else "Fertig")
@@ -169,6 +172,20 @@ class WorkService : Service() {
         if (skipped > 0) faceInfo += "\n$skipped Bild(er) haben einen Absturz verursacht und wurden übersprungen."
         return if (stopRequested) "Angehalten bei $done von $total. Mit Schritt 3 geht es später weiter."
         else "Analyse fertig: $total Bilder (${db.countPrivate()} versteckte), ${db.countFaces()} Gesichter.$faceInfo"
+    }
+
+    private fun runSend(): String {
+        val prefs = Prefs(this)
+        val db = Db.get(this)
+        if (prefs.sources.isEmpty()) return "Bitte zuerst den Quellordner wählen (Schritt 1)."
+        if (prefs.pcAdresse.isBlank() || prefs.pcCode.isBlank()) return "Bitte PC-Adresse und Code eintragen."
+        Status.phase = "An PC senden: Ordner durchsuchen"
+        Scanner(db, prefs.sources, prefs.target, { stopRequested }) { found, files, _ ->
+            report(found, 0, "$found Bilder gefunden ($files Dateien) …")
+        }.scan()
+        if (stopRequested) return "Angehalten."
+        Status.phase = "An PC senden"
+        return PcSender(db, prefs.pcAdresse, prefs.pcCode, { stopRequested }, ::report).run()
     }
 
     private fun runCluster(): String {

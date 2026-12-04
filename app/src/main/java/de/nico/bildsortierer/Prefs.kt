@@ -46,6 +46,15 @@ class Prefs(ctx: Context) {
         get() = p.getBoolean("hideCopies", false)
         set(v) = p.edit().putBoolean("hideCopies", v).apply()
 
+    /** Adresse des PC-Programms im WLAN, z. B. 192.168.178.20:8765 */
+    var pcAdresse: String
+        get() = p.getString("pcAdresse", "")!!
+        set(v) = p.edit().putString("pcAdresse", v).apply()
+
+    var pcCode: String
+        get() = p.getString("pcCode", "")!!
+        set(v) = p.edit().putString("pcCode", v).apply()
+
     /** true: Modell erwartet Pixel 0..1, false: -1..1 */
     var modelRange01: Boolean
         get() = p.getBoolean("range01", true)
