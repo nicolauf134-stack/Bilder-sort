@@ -11,7 +11,10 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Hintergrunddienst: läuft weiter, auch wenn der Bildschirm aus ist. */
 class WorkService : Service() {
@@ -113,36 +116,57 @@ class WorkService : Service() {
         }.scan()
         if (stopRequested) return "Angehalten."
 
+        val skipped = db.skipCrashedImages()
+
         val mf = PathUtil.modelFile(this)
-        val embedder = if (mf.exists()) try { FaceEmbedder(mf, prefs.modelRange01) } catch (e: Exception) { null } else null
+        fun makeEmbedder(): FaceEmbedder? =
+            if (mf.exists()) try { FaceEmbedder(mf, prefs.modelRange01) } catch (e: Exception) { null } else null
+        val hasModel = makeEmbedder()?.also { it.close() } != null
 
         Status.phase = "Schritt 3b: Bilder analysieren"
         val total = db.countImages()
-        var done = db.countAnalyzed()
+        val counter = AtomicInteger(db.countAnalyzed())
         val t0 = System.currentTimeMillis()
-        var thisRun = 0
-        Analyzer(embedder).use { an ->
+        val thisRun = AtomicInteger(0)
+
+        // Mehrere Bilder gleichzeitig analysieren (jeder Thread mit eigenen Modellen)
+        val threads = Runtime.getRuntime().availableProcessors().coerceIn(2, 4)
+        val pool = Executors.newFixedThreadPool(threads)
+        val analyzers = ConcurrentLinkedQueue<Analyzer>()
+        val local = ThreadLocal.withInitial { Analyzer(makeEmbedder()).also { analyzers.add(it) } }
+        try {
             while (!stopRequested) {
-                val batch = db.nextUnanalyzed(100)
+                val batch = db.nextUnanalyzed(threads * 40)
                 if (batch.isEmpty()) break
-                for (img in batch) {
-                    if (stopRequested) break
-                    val r = try { an.analyze(img) } catch (e: Throwable) {
-                        Analyzer.Result(0, "", 0, false, emptyList(), "Fehler: ${e.message}")
-                    }
-                    db.saveAnalysis(img.id, r.dateTaken, r.labels, r.faceCount, r.screenshot, r.faces, r.error)
-                    done++; thisRun++
-                    if (done % 5 == 0) {
-                        val secs = (System.currentTimeMillis() - t0) / 1000.0
-                        val rate = if (secs > 0) thisRun / secs else 0.0
-                        val eta = if (rate > 0) ((total - done) / rate / 60).toInt() else 0
-                        report(done, total, "%.1f Bilder/s · ca. %d min übrig".format(rate, eta))
-                    }
+                val futures = batch.map { img ->
+                    pool.submit(Runnable {
+                        if (stopRequested) return@Runnable
+                        db.markInProgress(img.id)
+                        val r = try { local.get()!!.analyze(img) } catch (e: Throwable) {
+                            Analyzer.Result(0, "", 0, false, emptyList(), "Fehler: ${e.message}")
+                        }
+                        db.saveAnalysis(img.id, r.dateTaken, r.labels, r.faceCount, r.screenshot, r.faces, r.error)
+                        val d = counter.incrementAndGet()
+                        val n = thisRun.incrementAndGet()
+                        if (d % 5 == 0) {
+                            val secs = (System.currentTimeMillis() - t0) / 1000.0
+                            val rate = if (secs > 0) n / secs else 0.0
+                            val eta = if (rate > 0) ((total - d) / rate / 60).toInt() else 0
+                            report(d, total, "%.1f Bilder/s · ca. %d min übrig".format(rate, eta))
+                        }
+                    })
                 }
+                futures.forEach { it.get() }
             }
+        } finally {
+            pool.shutdown()
+            pool.awaitTermination(1, TimeUnit.MINUTES)
+            analyzers.forEach { try { it.close() } catch (_: Exception) {} }
         }
-        val faceInfo = if (embedder == null) "\nHinweis: Kein Gesichtsmodell geladen – Personen werden nicht unterschieden."
+        val done = counter.get()
+        var faceInfo = if (!hasModel) "\nHinweis: Kein (passendes) Gesichtsmodell geladen – Personen werden nicht unterschieden."
         else "\nGesichter mit Fingerabdruck: ${db.countEmbeddings()}"
+        if (skipped > 0) faceInfo += "\n$skipped Bild(er) haben einen Absturz verursacht und wurden übersprungen."
         return if (stopRequested) "Angehalten bei $done von $total. Mit Schritt 3 geht es später weiter."
         else "Analyse fertig: $total Bilder (${db.countPrivate()} versteckte), ${db.countFaces()} Gesichter.$faceInfo"
     }

@@ -16,7 +16,7 @@ import kotlin.math.sqrt
  * Unterstützt Modelle mit Eingabe [1,H,W,3] oder [1,3,H,W].
  */
 class FaceEmbedder(modelFile: File, private val range01: Boolean) : Closeable {
-    private val itp = Interpreter(modelFile, Interpreter.Options().setNumThreads(4))
+    private val itp = Interpreter(modelFile, Interpreter.Options().setNumThreads(2))
     private val inShape = itp.getInputTensor(0).shape()
     private val nchw = inShape.size == 4 && inShape[1] == 3 && inShape[3] != 3
     private val ih = if (nchw) inShape[2] else inShape[1]
@@ -28,6 +28,13 @@ class FaceEmbedder(modelFile: File, private val range01: Boolean) : Closeable {
     init {
         require(inShape.size == 4) { "Unerwartete Modell-Eingabe: ${inShape.contentToString()}" }
         require(itp.getOutputTensor(0).dataType() == DataType.FLOAT32) { "Modell-Ausgabe ist nicht float32" }
+        if (ih !in 64..256 || iw !in 64..256 || dim !in 64..1024) {
+            itp.close()
+            throw IllegalArgumentException(
+                "Falsches Modell (Eingabe ${inShape.contentToString()}, Ausgabe $dim Werte). " +
+                    "Benötigt wird ein Gesichts-Erkennungsmodell wie MobileFaceNet (Eingabe ca. 112×112, Ausgabe 128 Werte)."
+            )
+        }
     }
 
     private val inBuf = ByteBuffer.allocateDirect(iw * ih * 3 * (if (isFloat) 4 else 1)).order(ByteOrder.nativeOrder())

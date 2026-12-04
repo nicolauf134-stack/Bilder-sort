@@ -1,6 +1,24 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+// Fester Signierschlüssel: So lässt sich jede neue Version als UPDATE installieren
+// (ohne Deinstallieren – der Fortschritt in der App bleibt erhalten).
+val fixedKeystore: File = layout.buildDirectory.file("fixed-debug.keystore").get().asFile
+val keystoreB64: File = file("debug-keystore.b64")
+val keystoreOk: Boolean = try {
+    fixedKeystore.parentFile.mkdirs()
+    fixedKeystore.writeBytes(Base64.getMimeDecoder().decode(keystoreB64.readText().trim()))
+    java.security.KeyStore.getInstance("JKS").apply {
+        fixedKeystore.inputStream().use { load(it, "android".toCharArray()) }
+    }
+    true
+} catch (e: Exception) {
+    println("WARNUNG: fester Signierschlüssel nicht nutzbar (${e.message}) – Standard-Schlüssel wird verwendet")
+    false
 }
 
 android {
@@ -11,8 +29,19 @@ android {
         applicationId = "de.nico.bildsortierer"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
+    }
+
+    if (keystoreOk) {
+        signingConfigs {
+            getByName("debug") {
+                storeFile = fixedKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {
