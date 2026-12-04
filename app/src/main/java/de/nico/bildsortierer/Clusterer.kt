@@ -23,9 +23,45 @@ object Clusterer {
         return FloatArray(v.size) { v[it] / n }
     }
 
+    /** Teilt einen gespeicherten Doppel-Fingerabdruck auf (Variante 0 = Pixel 0..1, 1 = -1..1). */
+    private fun part(e: FloatArray, variant: Int): FloatArray {
+        if (e.isEmpty() || e[0] != FaceEmbedder.DUAL_MARK) return e
+        val d = (e.size - 1) / 2
+        return if (variant == 0) e.copyOfRange(1, 1 + d) else e.copyOfRange(1 + d, 1 + 2 * d)
+    }
+
+    /**
+     * Wählt automatisch die Pixel-Skalierung, bei der sich Gesichter am klarsten trennen:
+     * Abstand zwischen "ähnlichstem Nachbarn" und "zufälligem anderen Gesicht" soll möglichst groß sein.
+     */
+    private fun pickVariant(raw: List<Db.FaceEmb>): Pair<Int, String> {
+        val sample = raw.shuffled(java.util.Random(42)).take(1500)
+        if (sample.size < 20) return 0 to ""
+        val scores = FloatArray(2)
+        for (v in 0..1) {
+            val e = sample.map { part(it.emb, v) }
+            var nn = 0.0
+            var rnd = 0.0
+            for (i in e.indices) {
+                var best = -1f
+                for (j in e.indices) if (i != j) { val s = dot(e[i], e[j]); if (s > best) best = s }
+                nn += best
+                rnd += dot(e[i], e[(i + e.size / 2) % e.size])
+            }
+            scores[v] = ((nn - rnd) / e.size).toFloat()
+        }
+        val v = if (scores[1] > scores[0]) 1 else 0
+        return v to "Pixel-Skalierung automatisch: ${if (v == 0) "0..1" else "-1..1"} (Trennschärfe %.2f vs. %.2f)".format(scores[v], scores[1 - v])
+    }
+
     fun run(ctx: Context, db: Db, threshold: Float, minImages: Int, stop: () -> Boolean, progress: (Int, Int, String) -> Unit): String {
-        val faces = db.loadEmbeddings().sortedByDescending { it.area } // große, klare Gesichter zuerst
-        if (faces.isEmpty()) return "Keine Gesichts-Fingerabdrücke vorhanden. Gesichtsmodell laden und Analyse (neu) starten."
+        val raw = db.loadEmbeddings()
+        if (raw.isEmpty()) return "Keine Gesichts-Fingerabdrücke vorhanden. Gesichtsmodell laden und Analyse (neu) starten."
+        progress(0, 1, "Prüfe beste Einstellung …")
+        val dual = raw[0].emb.isNotEmpty() && raw[0].emb[0] == FaceEmbedder.DUAL_MARK
+        val (variant, variantInfo) = if (dual) pickVariant(raw) else (0 to "")
+        val faces = raw.map { it.copy(emb = part(it.emb, variant)) }
+            .sortedByDescending { it.area } // große, klare Gesichter zuerst
         val n = faces.size
 
         // Alte Namen merken, damit sie beim Neu-Gruppieren erhalten bleiben
@@ -76,6 +112,22 @@ object Clusterer {
             assign[i] = best; sim[i] = bestSim
             if (i % 500 == 0) progress(n + i, n * 2, "Ordne Gesichter zu …")
         }
+
+        // Gruppen zusammenführen, deren Mittelpunkte sich sehr ähnlich sind (gleiche Person, mehrfach aufgeteilt)
+        val parent = HashMap<Int, Int>()
+        for (k in keep) parent[k] = k
+        fun find(x: Int): Int { var r = x; while (parent[r] != r) r = parent[r]!!; return r }
+        for (a in keep.indices) {
+            if (stop()) return "Abgebrochen."
+            for (b in a + 1 until keep.size) {
+                val ka = keep[a]; val kb = keep[b]
+                if (dot(cents[ka], cents[kb]) >= threshold + 0.05f) {
+                    val ra = find(ka); val rb = find(kb)
+                    if (ra != rb) parent[rb] = ra
+                }
+            }
+        }
+        for (i in 0 until n) if (assign[i] >= 0) assign[i] = find(assign[i])
 
         // Bilder je Gruppe zählen, kleine Gruppen verwerfen
         val imagesPer = HashMap<Int, MutableSet<Long>>()
@@ -129,7 +181,8 @@ object Clusterer {
             }
         }
         val named = rows.count { it.name.isNotBlank() }
-        return "${rows.size} Personen gefunden ($named mit übernommenem Namen) aus $n Gesichtern.\n" +
-            "Gib unten Namen ein und tippe auf „Namen speichern“."
+        return "${rows.size} Personen gefunden (mind. $minImages Bilder je Person, $named mit übernommenem Namen) aus $n Gesichtern.\n" +
+            (if (variantInfo.isNotEmpty()) "$variantInfo\n" else "") +
+            "Tippe unten auf ein Gesicht, um alle Bilder der Gruppe zu sehen. Namen sind optional (sonst Person_001 …)."
     }
 }

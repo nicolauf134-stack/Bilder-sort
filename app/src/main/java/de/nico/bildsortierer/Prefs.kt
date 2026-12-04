@@ -18,12 +18,17 @@ class Prefs(ctx: Context) {
         set(v) = p.edit().putString("target", v).apply()
 
     var threshold: Float
-        get() = p.getFloat("threshold", 0.50f)
-        set(v) = p.edit().putFloat("threshold", v).apply()
+        get() = p.getFloat("threshold2", 0.45f)
+        set(v) = p.edit().putFloat("threshold2", v).apply()
 
     var minClusterImages: Int
-        get() = p.getInt("minCluster", 8)
-        set(v) = p.edit().putInt("minCluster", v).apply()
+        get() = p.getInt("minCluster3", 3)
+        set(v) = p.edit().putInt("minCluster3", v).apply()
+
+    /** Nur nach Personen sortieren: Ordner Person_001 … direkt im Ziel, Bilder ohne Person werden nicht kopiert. */
+    var personOnly: Boolean
+        get() = p.getBoolean("personOnly", true)
+        set(v) = p.edit().putBoolean("personOnly", v).apply()
 
     var copyAllPersons: Boolean
         get() = p.getBoolean("copyAll", false)

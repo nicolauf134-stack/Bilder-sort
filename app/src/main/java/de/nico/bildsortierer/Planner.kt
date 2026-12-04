@@ -15,7 +15,7 @@ class Planner(private val db: Db, private val prefs: Prefs) {
         val n = c.name.trim()
         if (n.equals("x", true) || n == "-") return null // als "keine Person" markiert
         if (n.isNotEmpty()) return clean(n)
-        return if (prefs.unnamedAsPerson) "Person_%03d".format(cid) else null
+        return if (prefs.unnamedAsPerson || prefs.personOnly) "Person_%03d".format(cid) else null
     }
 
     private fun year(img: Db.Img): String {
@@ -36,6 +36,11 @@ class Planner(private val db: Db, private val prefs: Prefs) {
             val dirs = ArrayList<String>()
             val persons = facesByImage[img.id].orEmpty()
                 .mapNotNull { (cid, area) -> personName(cid)?.let { it to area } }
+            if (prefs.personOnly) {
+                // Nur Personen: jedes Bild in den Ordner jeder erkannten Person, direkt im Zielordner
+                persons.map { it.first }.distinct().forEach { rows += img.id to it }
+                return@forEachImage
+            }
             if (persons.isNotEmpty()) {
                 if (prefs.copyAllPersons) persons.map { it.first }.distinct().forEach { dirs += "Personen/$it" }
                 else dirs += "Personen/" + persons.maxBy { it.second }.first
@@ -62,6 +67,7 @@ class Planner(private val db: Db, private val prefs: Prefs) {
         val gb = db.bytesToCopy() / 1e9
         val sb = StringBuilder()
         sb.append("VORSCHAU (es wurde noch nichts kopiert)\n")
+        if (prefs.personOnly) sb.append("Modus: nur Personen – Bilder ohne erkannte Person werden nicht kopiert.\n")
         sb.append("${rows.size} Kopien in ${summary.size} Ordnern, noch zu kopieren: ${"%.2f".format(gb)} GB\n")
         sb.append("Bereits kopiert: ${db.countCopiesDone()}\n\n")
         for ((dir, cnt) in summary.take(400)) sb.append("$cnt\t$dir\n")

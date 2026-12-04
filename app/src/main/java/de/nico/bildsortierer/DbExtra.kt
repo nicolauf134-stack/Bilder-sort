@@ -20,3 +20,10 @@ fun Db.skipCrashedImages(): Int {
     }
     return writableDatabase.update("images", cv, "analyzed=2", null)
 }
+
+/** Pfade der Bilder, in denen eine Person (Gruppe) vorkommt – für die Bildansicht. */
+fun Db.clusterImagePaths(cid: Int, limit: Int): List<String> =
+    readableDatabase.rawQuery(
+        "SELECT DISTINCT i.path FROM faces f JOIN images i ON i.id=f.image_id WHERE f.cluster=? LIMIT $limit",
+        arrayOf(cid.toString())
+    ).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }

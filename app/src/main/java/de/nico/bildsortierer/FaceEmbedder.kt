@@ -42,9 +42,22 @@ class FaceEmbedder(modelFile: File, private val range01: Boolean) : Closeable {
 
     fun describe() = "Eingabe ${inShape.contentToString()}, Ausgabe $dim Werte"
 
-    private fun norm(v: Int): Float = if (range01) v / 255f else (v - 127.5f) / 127.5f
+    companion object {
+        /** Markierung am Anfang: danach folgen zwei Fingerabdrücke (Pixel 0..1 und -1..1). */
+        const val DUAL_MARK = -12345f
+    }
 
-    fun embed(face: Bitmap): FloatArray {
+    /** Berechnet den Fingerabdruck mit beiden Pixel-Skalierungen; der Gruppierer wählt später die bessere. */
+    fun embedDual(face: Bitmap): FloatArray {
+        val a = embedWith(face, true)
+        val b = embedWith(face, false)
+        return floatArrayOf(DUAL_MARK) + a + b
+    }
+
+    fun embed(face: Bitmap): FloatArray = embedWith(face, range01)
+
+    private fun embedWith(face: Bitmap, r01: Boolean): FloatArray {
+        fun norm(v: Int): Float = if (r01) v / 255f else (v - 127.5f) / 127.5f
         val s = Bitmap.createScaledBitmap(face, iw, ih, true)
         s.getPixels(px, 0, iw, 0, 0, iw, ih)
         if (s !== face) s.recycle()
