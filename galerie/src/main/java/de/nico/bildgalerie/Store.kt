@@ -16,7 +16,7 @@ import kotlin.random.Random
  * Für den Abgleich mit dem PC merkt sich jede Änderung ihre Uhrzeit (Tabellen s_pers und s_zuord).
  * Beim Synchronisieren gewinnt bei Widersprüchen die neuere Änderung.
  */
-class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 2) {
+class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 3) {
 
     companion object {
         @Volatile private var inst: Store? = null
@@ -46,6 +46,13 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         db.execSQL("CREATE INDEX IF NOT EXISTS sz_zeit ON s_zuord(zeit)")
         db.execSQL("CREATE TABLE IF NOT EXISTS vorschlag(image_id INTEGER PRIMARY KEY, person_id INTEGER, sim REAL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS nein(image_id INTEGER, person_id INTEGER, PRIMARY KEY(image_id, person_id))")
+        merkmalTabellen(db)
+    }
+
+    private fun merkmalTabellen(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS merkmal(image_id INTEGER PRIMARY KEY, daten TEXT)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS bild_tag(image_id INTEGER, tag INTEGER, p INTEGER)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS bt_tag ON bild_tag(tag)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -55,6 +62,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
             db.execSQL("INSERT OR IGNORE INTO s_pers(id,name,n_zeit,weg,w_zeit,unwichtig) SELECT id,name,1,0,0,unwichtig FROM persons")
             db.execSQL("INSERT OR IGNORE INTO s_zuord(image_id,person_id,da,zeit) SELECT image_id,person_id,1,1 FROM assign")
         }
+        if (oldVersion < 3) merkmalTabellen(db)
     }
 
     private inline fun <T> tx(block: (SQLiteDatabase) -> T): T {
@@ -380,5 +388,117 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
             db.execSQL("DELETE FROM vorschlag WHERE EXISTS (SELECT 1 FROM nein WHERE nein.image_id=vorschlag.image_id AND nein.person_id=vorschlag.person_id)")
         }
         n
+    }
+
+    // ---------------- Merkmale & ähnliche Bilder (vom PC berechnet) ----------------
+    /** Ersetzt alle Merkmale. zeilen: je Bild eine JSON-Zeile {"id":…,"t":[[tag,%]…],"zs":0/1,"g":[[id,ähnl]…],…} */
+    fun merkmaleSpeichern(zeilen: Sequence<String>): Int = tx { db ->
+        db.execSQL("DELETE FROM merkmal")
+        db.execSQL("DELETE FROM bild_tag")
+        val sm = db.compileStatement("INSERT OR REPLACE INTO merkmal(image_id,daten) VALUES(?,?)")
+        val st = db.compileStatement("INSERT INTO bild_tag(image_id,tag,p) VALUES(?,?,?)")
+        var n = 0
+        for (z in zeilen) {
+            if (z.isBlank()) continue
+            val o = JSONObject(z)
+            val id = o.getLong("id")
+            sm.bindLong(1, id); sm.bindString(2, z); sm.executeInsert()
+            val t = o.optJSONArray("t") ?: JSONArray()
+            for (i in 0 until t.length()) {
+                val e = t.getJSONArray(i)
+                st.bindLong(1, id); st.bindLong(2, e.getLong(0)); st.bindLong(3, e.getLong(1)); st.executeInsert()
+            }
+            n++
+        }
+        n
+    }
+
+    fun anzahlMerkmale() = long("SELECT COUNT(*) FROM merkmal")
+
+    private fun merkmalJson(id: Long): JSONObject? =
+        readableDatabase.rawQuery("SELECT daten FROM merkmal WHERE image_id=?", arrayOf(id.toString()))
+            .use { if (it.moveToFirst()) JSONObject(it.getString(0)) else null }
+
+    private fun ordnerVon(id: Long): JSONArray {
+        val a = JSONArray()
+        readableDatabase.rawQuery("SELECT p.id, p.name FROM assign x JOIN persons p ON p.id=x.person_id WHERE x.image_id=?",
+            arrayOf(id.toString())).use { c ->
+            while (c.moveToNext()) a.put(JSONObject().put("id", c.getLong(0)).put("name", c.getString(1)))
+        }
+        return a
+    }
+
+    private fun hatPfad(id: Long): Boolean =
+        readableDatabase.rawQuery("SELECT 1 FROM images WHERE id=? AND path IS NOT NULL", arrayOf(id.toString())).use { it.moveToFirst() }
+
+    /** Infos zu einem Bild: Merkmale (deutsche Begriffe), Ordner, ob Zähne gut sichtbar sind. */
+    fun info(id: Long, begriffe: List<String>): JSONObject {
+        val m = merkmalJson(id)
+        val tags = JSONArray()
+        val t = m?.optJSONArray("t") ?: JSONArray()
+        for (i in 0 until t.length()) {
+            val e = t.getJSONArray(i)
+            val idx = e.getInt(0)
+            if (idx in begriffe.indices) tags.put(JSONObject().put("name", begriffe[idx]).put("p", e.getInt(1)))
+        }
+        val anz = JSONObject()
+        for (k in listOf("g", "p", "z", "a")) anz.put(k, m?.optJSONArray(k)?.length() ?: 0)
+        return JSONObject().put("id", id).put("vorhanden", m != null).put("tags", tags)
+            .put("zaehne", (m?.optInt("zs", 0) ?: 0) == 1).put("ordner", ordnerVon(id)).put("anzahl", anz)
+    }
+
+    /** Ähnliche Bilder in einem Bereich: g=Gesamt, p=Person, z=Zähne, a=Augen. */
+    fun aehnlich(id: Long, art: String): JSONArray {
+        val erg = JSONArray()
+        val l = merkmalJson(id)?.optJSONArray(art) ?: return erg
+        for (i in 0 until l.length()) {
+            val e = l.getJSONArray(i)
+            val nid = e.getLong(0)
+            if (!hatPfad(nid)) continue
+            val o = ordnerVon(nid)
+            erg.put(JSONObject().put("id", nid).put("s", e.getDouble(1))
+                .put("ordner", if (o.length() > 0) o.getJSONObject(0).getString("name") else ""))
+        }
+        return erg
+    }
+
+    /** Suche über die Merkmale: jedes Wort muss zu einem erkannten Begriff passen. */
+    fun suche(text: String, begriffe: List<String>): JSONObject {
+        val woerter = text.lowercase().split(Regex("[\\s,;]+")).filter { it.isNotBlank() }
+        val treffer = JSONArray()
+        val genutzt = JSONArray()
+        if (woerter.isEmpty()) return JSONObject().put("bilder", treffer).put("begriffe", genutzt)
+        var menge: Map<Long, Int>? = null
+        for (w in woerter) {
+            val idx = begriffe.indices.filter { begriffe[it].lowercase().contains(w) }
+            if (idx.isEmpty()) return JSONObject().put("bilder", treffer).put("begriffe", genutzt).put("unbekannt", w)
+            idx.forEach { genutzt.put(begriffe[it]) }
+            val m = HashMap<Long, Int>()
+            readableDatabase.rawQuery("SELECT image_id, MAX(p) FROM bild_tag WHERE tag IN (${idx.joinToString(",")}) GROUP BY image_id", null)
+                .use { c -> while (c.moveToNext()) m[c.getLong(0)] = c.getInt(1) }
+            menge = if (menge == null) m else menge.filterKeys { it in m }.mapValues { it.value + m[it.key]!! }
+        }
+        menge!!.entries.sortedByDescending { it.value }.take(600).forEach { (id, p) ->
+            if (hatPfad(id)) {
+                val o = ordnerVon(id)
+                treffer.put(JSONObject().put("id", id).put("s", p / 100.0 / woerter.size)
+                    .put("ordner", if (o.length() > 0) o.getJSONObject(0).getString("name") else ""))
+            }
+        }
+        return JSONObject().put("bilder", treffer).put("begriffe", genutzt)
+    }
+
+    /** Für Ergebnisse der KI-Freitextsuche vom PC: nur Bilder, die es in der App gibt. */
+    fun mitOrdner(liste: JSONArray): JSONArray {
+        val erg = JSONArray()
+        for (i in 0 until liste.length()) {
+            val e = liste.getJSONArray(i)
+            val id = e.getLong(0)
+            if (!hatPfad(id)) continue
+            val o = ordnerVon(id)
+            erg.put(JSONObject().put("id", id).put("s", e.getDouble(1))
+                .put("ordner", if (o.length() > 0) o.getJSONObject(0).getString("name") else ""))
+        }
+        return erg
     }
 }
