@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Schlichtes Taschenrechner-Symbol (eigenes Design) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Gehäuse -->
+    <path android:fillColor="#FFE9ECF1"
+        android:pathData="M38,28h32a4,4 0,0 1,4 4v44a4,4 0,0 1,-4 4h-32a4,4 0,0 1,-4 -4v-44a4,4 0,0 1,4 -4z"/>
+    <!-- Anzeige -->
+    <path android:fillColor="#FF2F3136"
+        android:pathData="M40,33h28a1.5,1.5 0,0 1,1.5 1.5v8a1.5,1.5 0,0 1,-1.5 1.5h-28a1.5,1.5 0,0 1,-1.5 -1.5v-8a1.5,1.5 0,0 1,1.5 -1.5z"/>
+    <!-- Tasten (grau) -->
+    <path android:fillColor="#FF9AA1B2"
+        android:pathData="M39,49h7v6h-7z M50.5,49h7v6h-7z M39,59h7v6h-7z M50.5,59h7v6h-7z M39,69h7v6h-7z M50.5,69h7v6h-7z"/>
+    <!-- Rechenzeichen-Tasten (orange) -->
+    <path android:fillColor="#FFFF9F0A"
+        android:pathData="M62,49h7v6h-7z M62,59h7v6h-7z M62,69h7v6h-7z"/>
+    <!-- + − = auf den orangen Tasten -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M64.8,50.2h1.4v1.8h1.8v1.4h-1.8v1.8h-1.4v-1.8h-1.8v-1.4h1.8z M63.2,61.3h4.6v1.4h-4.6z M63.2,70.6h4.6v1.2h-4.6z M63.2,72.4h4.6v1.2h-4.6z"/>
+</vector>
