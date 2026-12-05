@@ -1,6 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Bild-Galerie</title>
+<title>Rechner</title>
 <style>
 :root{--bg:#0f1117;--panel:#181b24;--panel2:#20242f;--line:#2a2f3d;--text:#e8eaf0;--muted:#9aa1b2;--acc:#6c8cff;--acc2:#8f6cff;--red:#ff5c6c;--green:#3ecf8e;--amber:#ffb547}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -94,6 +94,18 @@ nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
 .balken div{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
 #toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%) translateY(20px);background:#262b38;border:1px solid #39405a;padding:11px 16px;border-radius:12px;opacity:0;transition:.22s;z-index:90;max-width:90vw;text-align:center;font-size:14px;pointer-events:none}
 #toast.an{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Taschenrechner-Tarnung */
+#calc{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px 22px;font-family:system-ui,Roboto,sans-serif}
+#calc .anz{color:#fff;text-align:right;font-size:72px;font-weight:300;padding:0 10px 16px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+#calc .verlauf{color:#8e8e93;text-align:right;font-size:24px;min-height:30px;padding:0 12px}
+#calc .tasten{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+#calc button{border:0;border-radius:50%;aspect-ratio:1;font-size:32px;background:#333;color:#fff;padding:0}
+#calc button.f{background:#a5a5a5;color:#000}
+#calc button.o{background:#ff9f0a;color:#fff}
+#calc button.o.an{background:#fff;color:#ff9f0a}
+#calc button.null{grid-column:span 2;aspect-ratio:auto;border-radius:44px;text-align:left;padding-left:32px}
+#calc button:active{filter:brightness(1.35)}
+body.gesperrt nav,body.gesperrt .leiste{display:none}
 </style></head><body>
 <div id="app"></div>
 <nav>
@@ -110,6 +122,13 @@ nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
 <div style="padding:0 12px"><input class="suche" id="pkq" placeholder="Ordner suchen …" autocomplete="off" oninput="pkRender()" onkeydown="if(event.key==='Enter'&&pkTreffer.length){pkWahl(0);event.preventDefault()}"></div>
 <div class="liste" id="pkl"></div></div></div>
 <div id="toast"></div>
+<div id="calc"><div class="verlauf" id="cv"></div><div class="anz" id="ca">0</div><div class="tasten">
+<button class="f" onclick="rT('C')" id="cc">AC</button><button class="f" onclick="rT('±')">±</button><button class="f" onclick="rT('%')">%</button><button class="o" onclick="rT('÷')">÷</button>
+<button onclick="rT('7')">7</button><button onclick="rT('8')">8</button><button onclick="rT('9')">9</button><button class="o" onclick="rT('×')">×</button>
+<button onclick="rT('4')">4</button><button onclick="rT('5')">5</button><button onclick="rT('6')">6</button><button class="o" onclick="rT('−')">−</button>
+<button onclick="rT('1')">1</button><button onclick="rT('2')">2</button><button onclick="rT('3')">3</button><button class="o" onclick="rT('+')">+</button>
+<button class="null" onclick="rT('0')">0</button><button onclick="rT(',')">,</button><button class="o" onclick="rT('=')">=</button>
+</div></div>
 <script>
 // ================= Grundlagen =================
 const $=s=>document.querySelector(s);
@@ -251,8 +270,13 @@ ${s.quellen.map(q=>`<div class="it"><span>📁 ${esc(q.replace(/^\/storage\/emul
 <button class="prim" onclick="importStart(false)" style="width:100%">⇣ Sortierung vom PC übernehmen</button>
 ${s.bilder?'<div class="hinweis" style="margin-top:8px">⚠ Übernehmen ersetzt die Sortierung in der App durch die vom PC.</div>':''}
 <div id="imp" style="margin-top:10px"></div></div>
+<div class="feld"><h3>Taschenrechner-Geheimzahl</h3><div class="hinweis">Die App sieht aus wie ein Taschenrechner. Geheimzahl eintippen und <b>=</b> drücken öffnet die Galerie. Beim Verlassen sperrt sie sich wieder.</div>
+<input id="pinalt" placeholder="Bisherige Geheimzahl" inputmode="numeric" type="password"><input id="pinneu" placeholder="Neue Geheimzahl (4–10 Ziffern)" inputmode="numeric" type="password">
+<button onclick="pinAendern()" style="width:100%">Geheimzahl ändern</button></div>
 <div class="feld"><h3>Stand</h3><div class="hinweis" style="margin:0">${s.bilder.toLocaleString('de')} Bilder in der App · ${s.zugeordnet.toLocaleString('de')} in Ordnern · ${s.ohne.toLocaleString('de')} nicht zugeordnet${s.fehlend?` · <span class="warn">${s.fehlend} fehlen noch</span> <button onclick="importStart(true)" style="padding:6px 10px">Fehlende vom PC laden</button>`:''}</div></div>
 </main>`;importAnzeige(s.import)}
+async function pinAendern(){const alt=$('#pinalt').value.trim(),neu=$('#pinneu').value.trim();if(!alt||!neu){toast('Beide Felder ausfüllen');return}
+await api('/api/pin',{alt,neu});$('#pinalt').value='';$('#pinneu').value='';toast('Geheimzahl geändert')}
 async function quelleWeg(p){await api('/api/quelle_entfernen',{pfad:p});zeigeEinst()}
 function ordnerGewaehlt(p){toast('Ordner gewählt');if(location.hash==='#/einst')zeigeEinst()}
 async function importStart(fehlende){if(!fehlende){const pc=$('#pc').value.trim(),code=$('#code').value.trim();if(!pc||!code){toast('Adresse und Code eintragen');return}await api('/api/einstellungen',{pc,code})}
@@ -262,11 +286,33 @@ e.innerHTML=`<div class="${i.laeuft?'':'ok'}" style="font-size:14px">${i.laeuft?
 function importPoll(){clearInterval(einstTimer);einstTimer=setInterval(async()=>{const s=await api('/api/status');importAnzeige(s.import);if(!s.import.laeuft){clearInterval(einstTimer);await laden();if(location.hash==='#/einst')zeigeEinst()}},900)}
 
 // ================= Navigation =================
-function route(){const h=location.hash||'#/';let m;lbZu();$('#pk').style.display='none';
+function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();$('#pk').style.display='none';
 if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();else zeigePersonen()}
-function zurueck(){if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
+function zurueck(){if(gesperrt)return 'zu';if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
 if(location.hash&&location.hash!=='#/'){history.back();return true}return false}
-function beiRueckkehr(){if(location.hash==='#/einst')zeigeEinst()}
+function beiRueckkehr(){if(gesperrt)return;if(location.hash==='#/einst')zeigeEinst()}
 window.addEventListener('hashchange',route);
-(async()=>{try{const s=await api('/api/status');if(!s.bilder&&!location.hash)location.hash='#/einst';else route()}catch(e){route()}})();
+// ================= Taschenrechner-Tarnung =================
+let gesperrt=true,gestartet=false,rAnz='0',rAkku=null,rOp=null,rNeu=true;
+function rZahl(t){return parseFloat(t.replace(',','.'))}
+function rText(n){if(!isFinite(n))return 'Fehler';let t=String(+n.toPrecision(12));if(t.length>12)t=n.toExponential(6);return t.replace('.',',')}
+function rZeig(){const a=$('#ca');a.textContent=rAnz;a.style.fontSize=rAnz.length>9?'48px':rAnz.length>7?'60px':'72px';$('#cc').textContent=rAnz!=='0'&&!rNeu?'C':'AC';
+document.querySelectorAll('#calc .o').forEach(b=>b.classList.toggle('an',rNeu&&rOp!==null&&b.textContent===rOp))}
+function rRechne(a,b,op){return op==='+'?a+b:op==='−'?a-b:op==='×'?a*b:op==='÷'?a/b:b}
+async function rT(k){
+if(/[0-9]/.test(k)){if(rNeu||rAnz==='0'){rAnz=k;rNeu=false}else if(rAnz.replace(/[^0-9]/g,'').length<12)rAnz+=k}
+else if(k===','){if(rNeu){rAnz='0,';rNeu=false}else if(!rAnz.includes(','))rAnz+=','}
+else if(k==='C'){if(!rNeu&&rAnz!=='0'){rAnz='0';rNeu=true}else{rAnz='0';rAkku=null;rOp=null;rNeu=true;$('#cv').textContent=''}}
+else if(k==='±'){if(rAnz!=='0')rAnz=rAnz.startsWith('-')?rAnz.slice(1):'-'+rAnz}
+else if(k==='%'){rAnz=rText(rZahl(rAnz)/100)}
+else if(k==='='){
+ if(rOp===null&&/^[0-9]{4,10}$/.test(rAnz)){try{const j=await api('/api/entsperren',{pin:rAnz});if(j.ok){entsperren();return}}catch(e){}}
+ if(rOp!==null){const e=rRechne(rAkku,rZahl(rAnz),rOp);$('#cv').textContent=rText(rAkku)+' '+rOp+' '+rAnz;rAnz=rText(e);rAkku=null;rOp=null;rNeu=true}}
+else{if(rOp!==null&&!rNeu){rAkku=rRechne(rAkku,rZahl(rAnz),rOp);rAnz=rText(rAkku)}else rAkku=rZahl(rAnz);rOp=k;rNeu=true}
+rZeig()}
+function rReset(){rAnz='0';rAkku=null;rOp=null;rNeu=true;$('#cv').textContent='';rZeig()}
+function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();$('#pk').style.display='none';rReset()}
+function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}}
+async function start(){try{const s=await api('/api/status');if(!s.bilder&&(!location.hash||location.hash==='#/'))location.hash='#/einst';else route()}catch(e){route()}}
+document.body.classList.add('gesperrt');rZeig();
 </script></body></html>
