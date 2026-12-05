@@ -7,18 +7,24 @@ import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import kotlin.random.Random
 
 /**
  * Datenbank der Galerie: Bilder (Pfad auf dem Handy), Personen-Ordner und Zuordnungen.
  * Die Ordner sind "virtuell": Die Originale bleiben, wo sie sind, und werden nur gelesen.
+ *
+ * Für den Abgleich mit dem PC merkt sich jede Änderung ihre Uhrzeit (Tabellen s_pers und s_zuord).
+ * Beim Synchronisieren gewinnt bei Widersprüchen die neuere Änderung.
  */
-class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 1) {
+class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 2) {
 
     companion object {
         @Volatile private var inst: Store? = null
         fun get(ctx: Context): Store = inst ?: synchronized(this) {
             inst ?: Store(ctx.applicationContext).also { inst = it }
         }
+
+        fun jetzt(): Double = System.currentTimeMillis() / 1000.0
     }
 
     override fun onConfigure(db: SQLiteDatabase) {
@@ -30,9 +36,26 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         db.execSQL("CREATE TABLE persons(id INTEGER PRIMARY KEY, name TEXT, unwichtig INTEGER DEFAULT 0)")
         db.execSQL("CREATE TABLE assign(image_id INTEGER, person_id INTEGER, PRIMARY KEY(image_id, person_id))")
         db.execSQL("CREATE INDEX a_p ON assign(person_id)")
+        syncTabellen(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    private fun syncTabellen(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS s_pers(id INTEGER PRIMARY KEY, name TEXT, n_zeit REAL DEFAULT 0,
+                      weg INTEGER DEFAULT 0, w_zeit REAL DEFAULT 0, unwichtig INTEGER DEFAULT 0)""")
+        db.execSQL("CREATE TABLE IF NOT EXISTS s_zuord(image_id INTEGER, person_id INTEGER, da INTEGER, zeit REAL, PRIMARY KEY(image_id, person_id))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS sz_zeit ON s_zuord(zeit)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS vorschlag(image_id INTEGER PRIMARY KEY, person_id INTEGER, sim REAL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS nein(image_id INTEGER, person_id INTEGER, PRIMARY KEY(image_id, person_id))")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            syncTabellen(db)
+            // Bisheriger Stand der App gilt als "geändert am Handy" (Zeit 1 > Zeit 0 des PCs)
+            db.execSQL("INSERT OR IGNORE INTO s_pers(id,name,n_zeit,weg,w_zeit,unwichtig) SELECT id,name,1,0,0,unwichtig FROM persons")
+            db.execSQL("INSERT OR IGNORE INTO s_zuord(image_id,person_id,da,zeit) SELECT image_id,person_id,1,1 FROM assign")
+        }
+    }
 
     private inline fun <T> tx(block: (SQLiteDatabase) -> T): T {
         val db = writableDatabase
@@ -49,14 +72,39 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
     private fun long(sql: String, vararg a: String): Long =
         readableDatabase.rawQuery(sql, a).use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L }
 
+    // ---------------- Merken für den Abgleich ----------------
+    private fun zMerk(db: SQLiteDatabase, img: Long, p: Long, da: Boolean, t: Double) {
+        db.execSQL("INSERT OR REPLACE INTO s_zuord(image_id,person_id,da,zeit) VALUES(?,?,?,?)", arrayOf(img, p, if (da) 1 else 0, t))
+    }
+
+    private fun pNeuMerk(db: SQLiteDatabase, id: Long, name: String, unwichtig: Boolean, t: Double) {
+        db.execSQL("INSERT OR REPLACE INTO s_pers(id,name,n_zeit,weg,w_zeit,unwichtig) VALUES(?,?,?,0,?,?)",
+            arrayOf(id, name, t, t, if (unwichtig) 1 else 0))
+    }
+
+    private fun hat(db: SQLiteDatabase, img: Long, p: Long): Boolean =
+        db.rawQuery("SELECT 1 FROM assign WHERE image_id=? AND person_id=?", arrayOf(img.toString(), p.toString())).use { it.moveToFirst() }
+
+    private fun neueId(db: SQLiteDatabase): Long {
+        // Am Handy angelegte Ordner bekommen Nummern ab 1 Milliarde → keine Überschneidung mit dem PC
+        while (true) {
+            val id = 1_000_000_000L + Random.nextLong(999_000_000L)
+            val belegt = db.rawQuery("SELECT 1 FROM s_pers WHERE id=? UNION SELECT 1 FROM persons WHERE id=?",
+                arrayOf(id.toString(), id.toString())).use { it.moveToFirst() }
+            if (!belegt) return id
+        }
+    }
+
     // ---------------- Import ----------------
     /** Ersetzt alles durch die Sortierung vom PC. index: "name|größe" → Datei auf dem Handy. */
     fun importieren(personen: JSONArray, bilder: JSONArray, zuordnung: JSONArray, index: Map<String, File>): Pair<Int, Int> =
         tx { db ->
-            db.execSQL("DELETE FROM assign"); db.execSQL("DELETE FROM persons"); db.execSQL("DELETE FROM images")
+            for (t in listOf("assign", "persons", "images", "s_pers", "s_zuord", "vorschlag", "nein")) db.execSQL("DELETE FROM $t")
             for (i in 0 until personen.length()) {
                 val p = personen.getJSONObject(i)
-                db.insert("persons", null, ContentValues().apply { put("id", p.getLong("id")); put("name", p.getString("name")) })
+                val unw = p.optInt("unwichtig", 0)
+                db.insert("persons", null, ContentValues().apply { put("id", p.getLong("id")); put("name", p.getString("name")); put("unwichtig", unw) })
+                db.execSQL("INSERT INTO s_pers(id,name,n_zeit,weg,w_zeit,unwichtig) VALUES(?,?,0,0,0,?)", arrayOf(p.getLong("id"), p.getString("name"), unw))
             }
             var gefunden = 0
             var fehlend = 0
@@ -74,9 +122,11 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
                 st.executeInsert()
             }
             val sa = db.compileStatement("INSERT OR IGNORE INTO assign(image_id,person_id) VALUES(?,?)")
+            val sz = db.compileStatement("INSERT OR IGNORE INTO s_zuord(image_id,person_id,da,zeit) VALUES(?,?,1,0)")
             for (i in 0 until zuordnung.length()) {
                 val z = zuordnung.getJSONArray(i)
                 sa.bindLong(1, z.getLong(0)); sa.bindLong(2, z.getLong(1)); sa.executeInsert()
+                sz.bindLong(1, z.getLong(0)); sz.bindLong(2, z.getLong(1)); sz.executeInsert()
             }
             gefunden to fehlend
         }
@@ -84,6 +134,10 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
     fun fehlende(): List<Pair<Long, String>> =
         readableDatabase.rawQuery("SELECT id, name FROM images WHERE path IS NULL", null)
             .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) } }
+
+    fun fehlendeMitGroesse(): List<Triple<Long, String, Long>> =
+        readableDatabase.rawQuery("SELECT id, name, size FROM images WHERE path IS NULL", null)
+            .use { c -> buildList { while (c.moveToNext()) add(Triple(c.getLong(0), c.getString(1), c.getLong(2))) } }
 
     fun setzePfad(id: Long, path: String, mtime: Long) {
         writableDatabase.update("images", ContentValues().apply { put("path", path); put("mtime", mtime) }, "id=?", arrayOf(id.toString()))
@@ -94,6 +148,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
     fun anzahlFehlend() = long("SELECT COUNT(*) FROM images WHERE path IS NULL")
     fun anzahlZugeordnet() = long("SELECT COUNT(DISTINCT a.image_id) FROM assign a JOIN persons p ON p.id=a.person_id WHERE p.unwichtig=0")
     fun anzahlOhne() = long("SELECT COUNT(*) FROM images WHERE path IS NOT NULL AND id NOT IN (SELECT image_id FROM assign)")
+    fun maxBild() = long("SELECT MAX(id) FROM images")
 
     fun personen(): JSONArray {
         val arr = JSONArray()
@@ -123,7 +178,23 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
            WHERE a.person_id=? AND i.path IS NOT NULL ORDER BY i.mtime DESC""", pid.toString()
     )
 
-    fun ohne() = liste("SELECT id, name FROM images WHERE path IS NOT NULL AND id NOT IN (SELECT image_id FROM assign) ORDER BY mtime DESC")
+    /** Nicht zugeordnete Bilder – solche mit Vorschlag zuerst (beste Übereinstimmung oben). */
+    fun ohne(): JSONArray {
+        val arr = JSONArray()
+        readableDatabase.rawQuery(
+            """SELECT i.id, i.name, v.person_id, v.sim FROM images i
+               LEFT JOIN vorschlag v ON v.image_id=i.id AND v.person_id IN (SELECT id FROM persons)
+               WHERE i.path IS NOT NULL AND i.id NOT IN (SELECT image_id FROM assign)
+               ORDER BY v.sim IS NULL, v.sim DESC, i.mtime DESC""", null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val o = JSONObject().put("id", c.getLong(0)).put("name", c.getString(1))
+                if (!c.isNull(2)) o.put("vorschlag", JSONObject().put("person", c.getLong(2)).put("sim", c.getDouble(3)))
+                arr.put(o)
+            }
+        }
+        return arr
+    }
 
     fun pfad(id: Long): String? =
         readableDatabase.rawQuery("SELECT path FROM images WHERE id=?", arrayOf(id.toString()))
@@ -135,40 +206,69 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
             arrayOf(pid.toString())
         ).use { if (it.moveToFirst()) it.getLong(0) else null }
 
-    // ---------------- Änderungen (nur in der App-Datenbank) ----------------
-    fun umbenennen(pid: Long, name: String) {
-        writableDatabase.update("persons", ContentValues().apply { put("name", name) }, "id=?", arrayOf(pid.toString()))
+    // ---------------- Änderungen (in der App-Datenbank, mit Uhrzeit gemerkt) ----------------
+    fun umbenennen(pid: Long, name: String) = tx { db ->
+        db.update("persons", ContentValues().apply { put("name", name) }, "id=?", arrayOf(pid.toString()))
+        db.execSQL("INSERT OR IGNORE INTO s_pers(id,name,n_zeit,weg,w_zeit,unwichtig) SELECT id,name,0,0,0,unwichtig FROM persons WHERE id=?", arrayOf(pid))
+        db.execSQL("UPDATE s_pers SET name=?, n_zeit=? WHERE id=?", arrayOf(name, jetzt(), pid))
     }
 
     fun zusammen(von: Long, nach: Long) = tx { db ->
-        db.execSQL("INSERT OR IGNORE INTO assign(image_id,person_id) SELECT image_id, ? FROM assign WHERE person_id=?", arrayOf(nach, von))
+        val t = jetzt()
+        val bilder = db.rawQuery("SELECT image_id FROM assign WHERE person_id=?", arrayOf(von.toString()))
+            .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+        for (img in bilder) {
+            zMerk(db, img, von, false, t)
+            if (!hat(db, img, nach)) {
+                db.execSQL("INSERT INTO assign(image_id,person_id) VALUES(?,?)", arrayOf(img, nach))
+                zMerk(db, img, nach, true, t)
+            }
+        }
         db.execSQL("DELETE FROM assign WHERE person_id=?", arrayOf(von))
         db.execSQL("DELETE FROM persons WHERE id=?", arrayOf(von))
+        db.execSQL("INSERT OR IGNORE INTO s_pers(id,name,n_zeit,weg,w_zeit,unwichtig) VALUES(?,'',0,0,0,0)", arrayOf(von))
+        db.execSQL("UPDATE s_pers SET weg=1, w_zeit=? WHERE id=?", arrayOf(t, von))
     }
 
     fun verschieben(von: Long, nach: Long, ids: List<Long>) = tx { db ->
+        val t = jetzt()
         for (id in ids) {
             db.execSQL("DELETE FROM assign WHERE image_id=? AND person_id=?", arrayOf(id, von))
+            zMerk(db, id, von, false, t)
             db.execSQL("INSERT OR IGNORE INTO assign(image_id,person_id) VALUES(?,?)", arrayOf(id, nach))
+            zMerk(db, id, nach, true, t)
         }
     }
 
     fun entfernen(pid: Long, ids: List<Long>) = tx { db ->
-        for (id in ids) db.execSQL("DELETE FROM assign WHERE image_id=? AND person_id=?", arrayOf(id, pid))
+        val t = jetzt()
+        for (id in ids) {
+            db.execSQL("DELETE FROM assign WHERE image_id=? AND person_id=?", arrayOf(id, pid))
+            zMerk(db, id, pid, false, t)
+        }
     }
 
     fun hinzufuegen(nach: Long, ids: List<Long>) = tx { db ->
+        val t = jetzt()
+        val unw = db.rawQuery("SELECT id FROM persons WHERE unwichtig=1", null)
+            .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
         for (id in ids) {
             // aus "Unwichtig" herausnehmen, falls es dort lag
-            db.execSQL("DELETE FROM assign WHERE image_id=? AND person_id IN (SELECT id FROM persons WHERE unwichtig=1)", arrayOf(id))
+            for (u in unw) if (u != nach && hat(db, id, u)) {
+                db.execSQL("DELETE FROM assign WHERE image_id=? AND person_id=?", arrayOf(id, u))
+                zMerk(db, id, u, false, t)
+            }
             db.execSQL("INSERT OR IGNORE INTO assign(image_id,person_id) VALUES(?,?)", arrayOf(id, nach))
+            zMerk(db, id, nach, true, t)
+            db.execSQL("DELETE FROM vorschlag WHERE image_id=?", arrayOf(id))
         }
     }
 
     fun neuePerson(name: String?): Pair<Long, String> = tx { db ->
-        val id = (db.rawQuery("SELECT MAX(id) FROM persons", null).use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L }) + 1
-        val n = name?.trim()?.takeIf { it.isNotEmpty() } ?: "Person_%03d".format(id)
+        val id = neueId(db)
+        val n = name?.trim()?.takeIf { it.isNotEmpty() } ?: "Ordner_%04d".format(id % 10000)
         db.insert("persons", null, ContentValues().apply { put("id", id); put("name", n) })
+        pNeuMerk(db, id, n, false, jetzt())
         id to n
     }
 
@@ -176,9 +276,109 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         val vorhanden = long("SELECT id FROM persons WHERE unwichtig=1 LIMIT 1")
         if (vorhanden > 0) return vorhanden
         return tx { db ->
-            val id = (db.rawQuery("SELECT MAX(id) FROM persons", null).use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L }) + 1
+            val id = neueId(db)
             db.insert("persons", null, ContentValues().apply { put("id", id); put("name", "Unwichtig"); put("unwichtig", 1) })
+            pNeuMerk(db, id, "Unwichtig", true, jetzt())
             id
         }
+    }
+
+    // ---------------- Vorschläge ----------------
+    fun ablehnen(img: Long, pid: Long) = tx { db ->
+        db.execSQL("INSERT OR IGNORE INTO nein(image_id,person_id) VALUES(?,?)", arrayOf(img, pid))
+        db.execSQL("DELETE FROM vorschlag WHERE image_id=?", arrayOf(img))
+    }
+
+    fun ablehnenZurueck(img: Long, pid: Long, sim: Double) = tx { db ->
+        db.execSQL("DELETE FROM nein WHERE image_id=? AND person_id=?", arrayOf(img, pid))
+        db.execSQL("INSERT OR REPLACE INTO vorschlag(image_id,person_id,sim) VALUES(?,?,?)", arrayOf(img, pid, sim))
+    }
+
+    // ---------------- Abgleich mit dem PC ----------------
+    /** Was sich am Handy seit dem letzten Abgleich geändert hat. */
+    fun syncAusgang(seit: Double): JSONObject {
+        val db = readableDatabase
+        val pers = JSONArray()
+        db.rawQuery("SELECT id, name, n_zeit, weg, w_zeit, unwichtig FROM s_pers WHERE n_zeit>? OR w_zeit>?",
+            arrayOf(seit.toString(), seit.toString())).use { c ->
+            while (c.moveToNext()) pers.put(JSONObject().put("id", c.getLong(0)).put("name", c.getString(1) ?: "")
+                .put("n_zeit", c.getDouble(2)).put("weg", c.getInt(3)).put("w_zeit", c.getDouble(4)).put("unwichtig", c.getInt(5)))
+        }
+        val zu = JSONArray()
+        db.rawQuery("SELECT image_id, person_id, da, zeit FROM s_zuord WHERE zeit>?", arrayOf(seit.toString())).use { c ->
+            while (c.moveToNext()) zu.put(JSONArray().put(c.getLong(0)).put(c.getLong(1)).put(c.getInt(2)).put(c.getDouble(3)))
+        }
+        val nein = JSONArray()
+        db.rawQuery("SELECT image_id, person_id FROM nein", null).use { c ->
+            while (c.moveToNext()) nein.put(JSONArray().put(c.getLong(0)).put(c.getLong(1)))
+        }
+        return JSONObject().put("personen", pers).put("zuord", zu).put("abgelehnt", nein)
+    }
+
+    /** Änderungen vom PC übernehmen (neuere gewinnt). Gibt die Zahl der übernommenen Änderungen zurück. */
+    fun syncAnwenden(r: JSONObject): Int = tx { db ->
+        var n = 0
+        // neue Bilder vom PC (Pfad wird danach gesucht bzw. geladen)
+        val bilder = r.optJSONArray("bilder") ?: JSONArray()
+        for (i in 0 until bilder.length()) {
+            val b = bilder.getJSONArray(i)
+            db.execSQL("INSERT OR IGNORE INTO images(id,name,size,path,mtime) VALUES(?,?,?,NULL,0)", arrayOf(b.getLong(0), b.getString(1), b.getLong(2)))
+        }
+        val weg = ArrayList<Long>()
+        val pers = r.optJSONArray("personen") ?: JSONArray()
+        for (i in 0 until pers.length()) {
+            val p = pers.getJSONObject(i)
+            val id = p.getLong("id"); val name = p.optString("name"); val nz = p.optDouble("n_zeit", 0.0)
+            val w = p.optInt("weg", 0) == 1; val wz = p.optDouble("w_zeit", 0.0); val unw = p.optInt("unwichtig", 0)
+            val da = db.rawQuery("SELECT 1 FROM persons WHERE id=?", arrayOf(id.toString())).use { it.moveToFirst() }
+            val alt = db.rawQuery("SELECT n_zeit, w_zeit FROM s_pers WHERE id=?", arrayOf(id.toString()))
+                .use { if (it.moveToFirst()) it.getDouble(0) to it.getDouble(1) else null }
+            if (alt == null) {
+                db.execSQL("INSERT INTO s_pers(id,name,n_zeit,weg,w_zeit,unwichtig) VALUES(?,?,?,?,?,?)", arrayOf(id, name, nz, if (w) 1 else 0, wz, unw))
+                if (!w && !da) { db.execSQL("INSERT INTO persons(id,name,unwichtig) VALUES(?,?,?)", arrayOf(id, name, unw)); n++ }
+                if (w) weg += id
+                continue
+            }
+            if (nz > alt.first) {
+                db.execSQL("UPDATE s_pers SET name=?, n_zeit=? WHERE id=?", arrayOf(name, nz, id))
+                if (da) { db.execSQL("UPDATE persons SET name=? WHERE id=?", arrayOf(name, id)); n++ }
+            }
+            if (wz > alt.second) {
+                db.execSQL("UPDATE s_pers SET weg=?, w_zeit=? WHERE id=?", arrayOf(if (w) 1 else 0, wz, id))
+                if (w) weg += id
+                else if (!da) { db.execSQL("INSERT OR IGNORE INTO persons(id,name,unwichtig) VALUES(?,?,?)", arrayOf(id, name, unw)); n++ }
+            }
+        }
+        val zu = r.optJSONArray("zuord") ?: JSONArray()
+        for (i in 0 until zu.length()) {
+            val z = zu.getJSONArray(i)
+            val img = z.getLong(0); val p = z.getLong(1); val da = z.getInt(2) == 1; val zeit = z.getDouble(3)
+            val alt = db.rawQuery("SELECT zeit FROM s_zuord WHERE image_id=? AND person_id=?", arrayOf(img.toString(), p.toString()))
+                .use { if (it.moveToFirst()) it.getDouble(0) else -1.0 }
+            if (zeit <= alt) continue
+            zMerk(db, img, p, da, zeit)
+            if (da) {
+                if (!hat(db, img, p)) { db.execSQL("INSERT INTO assign(image_id,person_id) VALUES(?,?)", arrayOf(img, p)); n++ }
+                db.execSQL("DELETE FROM vorschlag WHERE image_id=?", arrayOf(img))
+            } else if (hat(db, img, p)) {
+                db.execSQL("DELETE FROM assign WHERE image_id=? AND person_id=?", arrayOf(img, p)); n++
+            }
+        }
+        for (id in weg) {
+            db.execSQL("DELETE FROM assign WHERE person_id=?", arrayOf(id))
+            if (db.delete("persons", "id=?", arrayOf(id.toString())) > 0) n++
+        }
+        // Vorschläge komplett ersetzen
+        val vs = r.optJSONArray("vorschlaege")
+        if (vs != null) {
+            db.execSQL("DELETE FROM vorschlag")
+            val st = db.compileStatement("INSERT OR REPLACE INTO vorschlag(image_id,person_id,sim) VALUES(?,?,?)")
+            for (i in 0 until vs.length()) {
+                val v = vs.getJSONArray(i)
+                st.bindLong(1, v.getLong(0)); st.bindLong(2, v.getLong(1)); st.bindDouble(3, v.getDouble(2)); st.executeInsert()
+            }
+            db.execSQL("DELETE FROM vorschlag WHERE EXISTS (SELECT 1 FROM nein WHERE nein.image_id=vorschlag.image_id AND nein.person_id=vorschlag.person_id)")
+        }
+        n
     }
 }

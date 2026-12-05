@@ -1,0 +1,75 @@
+package de.nico.bildgalerie
+
+import android.content.Context
+import org.json.JSONObject
+
+/**
+ * Abgleich mit dem PC-Programm in beide Richtungen:
+ * Änderungen vom Handy gehen an den PC, Änderungen vom PC kommen aufs Handy.
+ * Bei Widersprüchen gewinnt die neuere Änderung. Dazu kommen die Vorschläge des PCs
+ * ("dieses Bild passt vermutlich zu Ordner X").
+ */
+object Sync {
+    @Volatile var laeuft = false
+    @Volatile var text = ""
+    @Volatile var fertig = 0
+    @Volatile var gesamt = 0
+    @Volatile var zuletztOk = false
+
+    fun start(ctx: Context, restGruppieren: Boolean = false, still: Boolean = false) {
+        if (laeuft || Importer.laeuft) return
+        if (Prefs(ctx).pc.isBlank()) { if (!still) text = "Erst unter „Vom PC übernehmen“ Adresse und Code eintragen."; return }
+        laeuft = true
+        Thread { run(ctx.applicationContext, restGruppieren) }.start()
+    }
+
+    private fun post(url: String, code: String, body: String): Pair<Int, String> {
+        val c = Importer.verbindung(url, code)
+        c.requestMethod = "POST"
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+        c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        val rc = c.responseCode
+        val txt = (if (rc in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+        c.disconnect()
+        return rc to txt
+    }
+
+    private fun run(ctx: Context, restGruppieren: Boolean) {
+        val prefs = Prefs(ctx)
+        val store = Store.get(ctx)
+        fertig = 0; gesamt = 0; zuletztOk = false
+        try {
+            val base = Importer.basis(prefs.pc)
+            var zusatz = ""
+            if (restGruppieren) {
+                text = "PC gruppiert übrige ähnliche Gesichter … (kann etwas dauern)"
+                val (rc, t) = post("$base/api/rest_gruppieren", prefs.code, "{}")
+                if (rc == 403) { text = "Falscher Code."; return }
+                if (rc != 200) { text = "PC antwortet nicht richtig (Fehler $rc). Läuft die neueste Version des PC-Programms?"; return }
+                val j = JSONObject(t)
+                zusatz = " ${j.optInt("ordner")} neue Ordner (Neu_…) mit ${j.optInt("bilder")} Bildern."
+            }
+            text = "Gleiche mit dem PC ab …"
+            val tReq = Store.jetzt()
+            val raus = store.syncAusgang(prefs.seitLokal)
+                .put("seit", prefs.seitPc).put("max_bild", store.maxBild())
+            val gesendet = raus.getJSONArray("personen").length() + raus.getJSONArray("zuord").length()
+            val (rc, t) = post("$base/api/sync2", prefs.code, raus.toString())
+            if (rc == 403) { text = "Falscher Code. Bitte den Code aus dem schwarzen Fenster am PC eingeben."; return }
+            if (rc != 200) { text = "PC antwortet nicht richtig (Fehler $rc). Läuft die neueste Version des PC-Programms?"; return }
+            val antwort = JSONObject(t)
+            val empfangen = store.syncAnwenden(antwort)
+            prefs.seitPc = antwort.getDouble("zeit")
+            prefs.seitLokal = tReq - 1.0  // kleine Reserve
+            Importer.fehlendeLaden(ctx, base, prefs.code) { s, f, g -> text = s; fertig = f; gesamt = g }
+            val vs = antwort.optJSONArray("vorschlaege")?.length() ?: 0
+            text = "Synchronisiert ✓  $gesendet Änderungen gesendet, $empfangen übernommen. $vs Vorschläge.$zusatz"
+            zuletztOk = true
+        } catch (e: Exception) {
+            text = "PC nicht erreichbar (${e.javaClass.simpleName}). Läuft das PC-Programm, gleiches WLAN?"
+        } finally {
+            laeuft = false
+        }
+    }
+}
