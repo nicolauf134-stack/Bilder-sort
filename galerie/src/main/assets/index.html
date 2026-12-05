@@ -124,6 +124,23 @@ nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
 .bnreihe button.k{flex:0 0 46px}
 #bnvor{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 #bnvor button{padding:6px 10px;font-size:13px;border-radius:20px}
+/* Ähnliche / Infos / Suche */
+#lb .knl{position:absolute;top:12px;left:12px;display:flex;gap:8px}
+#lb .knl button{background:rgba(255,255,255,.14);border:0;border-radius:22px;padding:10px 14px;font-size:15px}
+#info{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:85;display:none;align-items:flex-end}
+#info .box{background:var(--panel);width:100%;max-height:82%;overflow-y:auto;border-radius:20px 20px 0 0;padding:6px 14px 24px;border-top:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:6px 10px;font-size:13px}
+.chip b{color:var(--muted);font-weight:500;margin-left:4px}
+.chip.ordner{border-color:rgba(108,140,255,.5)}
+.tabs{display:flex;gap:6px;margin:6px 0 10px;overflow-x:auto}
+.tabs button{flex:1;padding:9px 6px;font-size:14px;white-space:nowrap}
+.tabs button.an{background:linear-gradient(90deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:600}
+.tabs button:disabled{opacity:.35}
+.ph .lbl{position:absolute;left:0;right:0;bottom:0;background:rgba(10,12,18,.72);font-size:10px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .lbl b{color:#9fe3c2;font-weight:600;margin-right:4px}
+.quelle{display:flex;gap:12px;align-items:center;margin:4px 0 6px}
+.quelle img{width:84px;height:84px;border-radius:12px;object-fit:cover;background:#2a2f3c}
 /* Taschenrechner-Tarnung */
 #calc{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px 22px;font-family:system-ui,Roboto,sans-serif}
 #calc .anz{color:#fff;text-align:right;font-size:72px;font-weight:300;padding:0 10px 16px;white-space:nowrap;overflow:hidden;text-overflow:clip}
@@ -145,13 +162,14 @@ body.gesperrt nav,body.gesperrt .leiste{display:none}
 <a href="#/einst" id="n4"><b>⚙</b>Einrichten</a>
 </nav>
 <div class="leiste" id="leiste"></div>
-<div id="lb"><img id="lbimg"><button class="x" onclick="lbZu()">✕</button><button class="prim zu" id="lbzu" onclick="lbZuordnen()">Zuordnen</button><div class="cap" id="lbcap"></div></div>
+<div id="lb"><img id="lbimg"><div class="knl"><button onclick="lbAehnlich()">≈ Ähnliche</button><button onclick="infoAuf(lbId())">ℹ Infos</button></div><button class="x" onclick="lbZu()">✕</button><button class="prim zu" id="lbzu" onclick="lbZuordnen()">Zuordnen</button><div class="cap" id="lbcap"></div></div>
 <div id="pk" onclick="if(event.target.id==='pk')pkZu()"><div class="box">
 <div class="griff"></div>
 <div class="kopfz"><img id="pkimg"><div><div class="t" id="pkt">Zuordnen</div><div class="hinweis" style="margin:0" id="pkh">Ordner suchen und antippen</div></div></div>
 <div style="padding:0 12px"><input class="suche" id="pkq" placeholder="Ordner suchen oder neuen Namen eintippen …" autocomplete="off" oninput="pkRender()" onkeydown="if(event.key==='Enter'&&pkTreffer.length){pkWahl(0);event.preventDefault()}"></div>
 <div class="liste" id="pkl"></div></div></div>
 <div id="toast"></div>
+<div id="info" onclick="if(event.target.id==='info')infoZu()"><div class="box" id="infobox"></div></div>
 <div id="calc"><div class="verlauf" id="cv"></div><div class="anz" id="ca">0</div><div class="tasten">
 <button class="f" onclick="rT('C')" id="cc">AC</button><button class="f" onclick="rT('±')">±</button><button class="f" onclick="rT('%')">%</button><button class="o" onclick="rT('÷')">÷</button>
 <button onclick="rT('7')">7</button><button onclick="rT('8')">8</button><button onclick="rT('9')">9</button><button class="o" onclick="rT('×')">×</button>
@@ -178,7 +196,7 @@ function merke(id){zuletzt=[id,...zuletzt.filter(x=>x!==id)].slice(0,10);localSt
 let suchText='';
 async function zeigePersonen(){nav(1);leiste(null);await laden();
 const ohneP=P.filter(p=>!p.unwichtig);
-$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Personen</h1><span class="stats">${ohneP.length} Ordner · ${ST.zugeordnet.toLocaleString('de')} Bilder</span>${P.some(p=>!p.unwichtig&&!benannt(p))?`<button class="mini" onclick="location.hash='#/benennen'" title="Unbenannte Ordner der Reihe nach benennen">✎ ${P.filter(p=>!p.unwichtig&&!benannt(p)).length}</button>`:''}<button class="mini" onclick="syncStart({})" title="Mit PC synchronisieren">⟳</button></div>
+$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Personen</h1><span class="stats">${ohneP.length} Ordner · ${ST.zugeordnet.toLocaleString('de')} Bilder</span>${P.some(p=>!p.unwichtig&&!benannt(p))?`<button class="mini" onclick="location.hash='#/benennen'" title="Unbenannte Ordner der Reihe nach benennen">✎ ${P.filter(p=>!p.unwichtig&&!benannt(p)).length}</button>`:''}<button class="mini" onclick="location.hash='#/suche'" title="Bilder nach Merkmalen suchen">🔍</button><button class="mini" onclick="syncStart({})" title="Mit PC synchronisieren">⟳</button></div>
 <input class="suche" id="ps" placeholder="Ordner suchen …" value="${esc(suchText)}" oninput="suchText=this.value;renderPersonen()"></div><main id="pm"></main>`;renderPersonen()}
 function renderPersonen(){const q=suchText.trim().toLowerCase();
 let L=P.filter(p=>p.name.toLowerCase().includes(q));
@@ -310,11 +328,17 @@ ${s.bilder?'<div class="hinweis" style="margin-top:8px">⚠ Übernehmen ersetzt 
 <button onclick="if(confirm('Am PC alle Gesichter, die zu keinem bestehenden Ordner passen, nach Ähnlichkeit in neue Ordner (Neu_001 …) packen? Bestehende Ordner bleiben, wie sie sind.'))syncStart({rest:true})" style="width:100%;margin-top:8px">Übrige ähnliche Gesichter in neue Ordner packen</button>
 <button onclick="if(confirm('Am PC alle nicht zugeordneten Bilder (auch ohne Gesicht) nach Zahnspange und Rauchen durchsuchen? Treffer kommen in die Ordner „Zahnspange“ und „Rauchen“. Dauert einige Minuten – die App kann dabei offen bleiben.'))syncStart({kategorien:true})" style="width:100%;margin-top:8px">🏷 Kategorien suchen (Zahnspange, Rauchen)</button>
 <div id="syncinfo" style="margin-top:10px">${s.sync&&s.sync.text?`<div class="hinweis" style="margin:0">${esc(s.sync.text)}</div>`:''}</div></div>
+<div class="feld"><h3>5. Merkmale & ähnliche Bilder</h3><div class="hinweis">Der PC berechnet für jedes Bild Fingerabdrücke für <b>Gesamtbild, Person, Zähne und Augen</b> und erkennt Merkmale (Brille, Lächeln, Strand …). Danach gibt es bei jedem Foto „≈ Ähnliche“ und „ℹ Infos“ sowie die 🔍 Suche. Der erste Durchlauf dauert <b>einmalig mehrere Stunden</b>, der PC muss dabei an bleiben.</div>
+<div class="hinweis" style="margin:0 2px 8px">In der App: ${s.merkmale&&s.merkmale.anzahl?`<span class="ok">✓ ${s.merkmale.anzahl.toLocaleString('de')} Bilder mit Merkmalen</span>`:'noch keine Merkmale geladen'}</div>
+<button class="prim" onclick="if(confirm('Am PC die Merkmale aller Bilder berechnen? Einmalig mehrere Stunden – der PC und das PC-Programm müssen so lange laufen. Danach in der App einmal synchronisieren.'))syncStart({merkmale:true})" style="width:100%">🧠 Merkmale am PC berechnen</button>
+<button onclick="pcMerkmale()" style="width:100%;margin-top:8px">Fortschritt am PC anzeigen</button><div id="pcm" style="margin-top:8px"></div></div>
 <div class="feld"><h3>Taschenrechner-Geheimzahl</h3><div class="hinweis">Die App sieht aus wie ein Taschenrechner. Geheimzahl eintippen und <b>=</b> drücken öffnet die Galerie. Beim Verlassen sperrt sie sich wieder.</div>
 <input id="pinalt" placeholder="Bisherige Geheimzahl" inputmode="numeric" type="password"><input id="pinneu" placeholder="Neue Geheimzahl (4–10 Ziffern)" inputmode="numeric" type="password">
 <button onclick="pinAendern()" style="width:100%">Geheimzahl ändern</button></div>
 <div class="feld"><h3>Stand</h3><div class="hinweis" style="margin:0">${s.bilder.toLocaleString('de')} Bilder in der App · ${s.zugeordnet.toLocaleString('de')} in Ordnern · ${s.ohne.toLocaleString('de')} nicht zugeordnet${s.fehlend?` · <span class="warn">${s.fehlend} fehlen noch</span> <button onclick="importStart(true)" style="padding:6px 10px">Fehlende vom PC laden</button>`:''}</div></div>
 </main>`;importAnzeige(s.import)}
+async function pcMerkmale(){const e=$('#pcm');e.innerHTML='<div class="hinweis">Frage den PC …</div>';const j=await api('/api/pc_merkmale');
+e.innerHTML=`<div class="${j.laeuft?'hinweis':'ok'}" style="font-size:14px">${j.laeuft?'⟳ ':''}${esc(j.text||(j.version?'Fertig berechnet – einmal synchronisieren.':'Noch nicht gestartet.'))}</div>${j.laeuft&&j.gesamt?`<div class="balken"><div style="width:${Math.round(j.fertig*100/j.gesamt)}%"></div></div>`:''}`}
 async function pinAendern(){const alt=$('#pinalt').value.trim(),neu=$('#pinneu').value.trim();if(!alt||!neu){toast('Beide Felder ausfüllen');return}
 await api('/api/pin',{alt,neu});$('#pinalt').value='';$('#pinneu').value='';toast('Geheimzahl geändert')}
 async function quelleWeg(p){await api('/api/quelle_entfernen',{pfad:p});zeigeEinst()}
@@ -364,6 +388,44 @@ k.addEventListener('touchstart',e=>{an=true;sx=e.touches[0].clientX;sy=e.touches
 k.addEventListener('touchmove',e=>{if(!an)return;dx=e.touches[0].clientX-sx;const dy=e.touches[0].clientY-sy;if(Math.abs(dy)>Math.abs(dx)*1.3)return;k.style.transform=`translate(${dx}px,0) rotate(${dx/22}deg)`},{passive:true});
 k.addEventListener('touchend',()=>{an=false;k.style.transition='transform .22s';if(dx<-110)bnWeiter();else if(dx>110)bnSpeichern().then(()=>{const kk=$('#bnk');if(kk&&kk===k){k.style.transform=''}});else k.style.transform=''})}
 
+// ================= Ähnliche Bilder / Infos / Suche =================
+const ARTEN=[['z','Zähne'],['p','Person'],['a','Augen'],['g','Gesamt']];
+function lbId(){const b=aktuell[lbI];return b&&b.id}
+function lbAehnlich(){const id=lbId();if(!id)return;lbZu();location.hash='#/aehnlich/'+id+'/'}
+function kachel(b,i,mitAnteil){return `<div class="ph" onclick="lbModus='aehnlich';lbAuf(${i})"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')">${(mitAnteil||b.ordner)?`<span class="lbl">${mitAnteil?`<b>${Math.round(b.s*100)} %</b>`:''}${esc(b.ordner||'')}</span>`:''}</div>`}
+async function zeigeAehnlich(id,art){nav(0);leiste(null);if(!P.length)await laden();
+const inf=await api('/api/info?id='+id);
+if(!art)art=inf.anzahl.z?'z':inf.anzahl.p?'p':'g';
+const j=inf.vorhanden?await api(`/api/aehnlich?id=${id}&art=${art}`):{bilder:[]};aktuell=j.bilder;lbModus='aehnlich';
+$('#app').innerHTML=`<div class="top"><div class="titel"><button onclick="history.back()" style="padding:8px 12px">‹</button><h1>Ähnliche Bilder</h1></div></div><main>
+<div class="quelle"><img src="/thumb/${id}" onclick="aktuell=[{id:${id}}];lbModus='aehnlich';lbAuf(0)"><div><div class="hinweis" style="margin:0">${inf.ordner.map(o=>esc(o.name)).join(', ')||'nicht zugeordnet'}</div>${inf.zaehne?'<div class="ok" style="font-size:13px">✓ Zähne gut sichtbar</div>':''}<button onclick="infoAuf(${id})" style="margin-top:6px;padding:6px 10px">ℹ Infos</button></div></div>
+<div class="tabs">${ARTEN.map(([k,n])=>`<button class="${k===art?'an':''}" ${inf.anzahl[k]?'':'disabled'} onclick="location.replace('#/aehnlich/${id}/${k}')">${n}</button>`).join('')}</div>
+${!inf.vorhanden?'<div class="leer">Für dieses Bild gibt es noch keine Merkmale.<br>Unter <b>Einrichten → 5.</b> am PC berechnen lassen und synchronisieren.</div>':
+art==='z'&&!inf.anzahl.z?'<div class="leer">Auf diesem Bild sind keine Zähne gut genug zu sehen.</div>':
+`<div class="hinweis">${art==='z'?'Gebisse, die diesem am ähnlichsten sehen – nur Bilder mit gut sichtbaren Zähnen.':art==='a'?'Augenpartien, die dieser am ähnlichsten sehen.':art==='p'?'Gesichter, die diesem am ähnlichsten sehen (oft dieselbe Person).':'Bilder mit ähnlichem Motiv/Gesamteindruck.'} Die Prozentzahl zeigt die Ähnlichkeit.</div>
+<div class="photos">${j.bilder.map((b,i)=>kachel(b,i,true)).join('')}</div>${j.bilder.length?'':'<div class="leer">Keine ähnlichen Bilder gefunden.</div>'}`}</main>`;window.scrollTo(0,0)}
+async function infoAuf(id){if(!id)return;const j=await api('/api/info?id='+id);
+$('#infobox').innerHTML=`<div class="griff" style="width:44px;height:5px;border-radius:3px;background:#3a4054;margin:8px auto 10px"></div>
+<div class="quelle"><img src="/thumb/${id}"><div><b>Infos</b><div class="hinweis" style="margin:2px 0">${j.vorhanden?(j.zaehne?'✓ Zähne gut sichtbar':'Zähne nicht gut sichtbar'):'Noch keine Merkmale (am PC berechnen lassen)'}</div></div></div>
+<div class="abschnitt">Ordner</div><div class="chips">${j.ordner.map(o=>`<span class="chip ordner" onclick="infoZu();location.hash='#/p/${o.id}'">${esc(o.name)}</span>`).join('')||'<span class="hinweis">nicht zugeordnet</span>'}</div>
+<div class="abschnitt">Erkannte Merkmale</div><div class="chips">${j.tags.map(t=>`<span class="chip" onclick="infoZu();sucheText='${esc(t.name).replace(/'/g,'')}';location.hash='#/suche';if(location.hash==='#/suche')zeigeSuche()">${esc(t.name)}<b>${t.p} %</b></span>`).join('')||'<span class="hinweis">keine</span>'}</div>
+<div class="reihe">${ARTEN.map(([k,n])=>`<button ${j.anzahl[k]?'':'disabled'} onclick="infoZu();lbZu();location.hash='#/aehnlich/${id}/${k}'">≈ ${n}</button>`).join('')}</div>`;
+$('#info').style.display='flex'}
+function infoZu(){$('#info').style.display='none'}
+let sucheText='',sucheKI=false;
+async function zeigeSuche(){nav(0);leiste(null);if(!P.length)await laden();
+$('#app').innerHTML=`<div class="top"><div class="titel"><button onclick="history.back()" style="padding:8px 12px">‹</button><h1>Suche</h1></div>
+<input class="suche" id="sq" placeholder="z. B. Brille Strand, Zahnspange, Lächeln …" value="${esc(sucheText)}" onkeydown="if(event.key==='Enter'){sucheText=this.value;sucheLos()}"></div><main id="sm"></main>`;sucheLos()}
+async function sucheLos(){const m=$('#sm');if(!m)return;const q=sucheText.trim();
+if(sucheKI&&q){m.innerHTML='<div class="leer">KI sucht am PC …</div>';let j;try{j=await api('/api/textsuche?q='+encodeURIComponent(q))}catch(e){m.innerHTML='<div class="leer">PC nicht erreichbar.</div>';return}
+aktuell=j.bilder;m.innerHTML=`<div class="hinweis">KI-Freitext (am PC): ${j.bilder.length} Bilder, ähnlichste zuerst. <a href="#" onclick="sucheKI=false;sucheLos();return false" style="color:var(--acc)">Zurück zur Merkmal-Suche</a></div><div class="photos">${j.bilder.map((b,i)=>kachel(b,i,false)).join('')}</div>`;return}
+const j=await api('/api/suche?q='+encodeURIComponent(q));aktuell=j.bilder;
+const alle=j.alle||[];
+if(!alle.length){m.innerHTML='<div class="leer">Noch keine Merkmale vorhanden.<br>Unter <b>Einrichten → 5.</b> am PC berechnen lassen und synchronisieren.</div>';return}
+m.innerHTML=`<div class="chips">${alle.map(t=>`<span class="chip" onclick="sucheText='${esc(t).replace(/'/g,'')}';$('#sq').value=sucheText;sucheLos()">${esc(t)}</span>`).join('')}</div>
+${q?(j.unbekannt?`<div class="hinweis">„${esc(j.unbekannt)}“ ist kein bekanntes Merkmal. Tippe einen Begriff oben an – oder <a href="#" onclick="sucheKI=true;sucheLos();return false" style="color:var(--acc)">KI-Freitext am PC versuchen</a> (am besten englisch, z. B. „red jacket“).</div>`:
+`<div class="hinweis">${j.bilder.length} Bilder · ${esc(j.begriffe.join(', '))} · <a href="#" onclick="sucheKI=true;sucheLos();return false" style="color:var(--acc)">KI-Freitext am PC</a></div><div class="photos">${j.bilder.map((b,i)=>kachel(b,i,false)).join('')}</div>`):'<div class="hinweis">Begriff antippen oder eintippen. Mehrere Wörter = alle müssen passen.</div>'}`}
+
 // ================= Abgleich mit dem PC =================
 let syncTimer=null;
 function vorP(b){return b&&b.vorschlag&&PM[b.vorschlag.person]&&!PM[b.vorschlag.person].unwichtig?PM[b.vorschlag.person]:null}
@@ -373,9 +435,9 @@ const e=$('#syncinfo');if(e)e.innerHTML=`<div class="${y.laeuft?'hinweis':y.ok?'
 if(!y.laeuft){clearInterval(syncTimer);if(!still||y.ok)toast(y.text.split('.')[0]);if(y.ok&&!gesperrt){await laden();const h=location.hash||'#/';if(h==='#/'||h==='#/ohne'||h==='#/einst')route()}}},800)}
 
 // ================= Navigation =================
-function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();$('#pk').style.display='none';
-if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();else if(h==='#/benennen')zeigeBenennen();else zeigePersonen()}
-function zurueck(){if(gesperrt)return 'zu';if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
+function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();infoZu();$('#pk').style.display='none';
+if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();else if(h==='#/benennen')zeigeBenennen();else if(m=h.match(/^#\/aehnlich\/(\d+)\/(\w*)/))zeigeAehnlich(+m[1],m[2]);else if(h==='#/suche')zeigeSuche();else zeigePersonen()}
+function zurueck(){if(gesperrt)return 'zu';if($('#info').style.display==='flex'){infoZu();return true}if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
 if(location.hash&&location.hash!=='#/'){history.back();return true}return false}
 function beiRueckkehr(){if(gesperrt)return;if(location.hash==='#/einst')zeigeEinst()}
 window.addEventListener('hashchange',route);
@@ -398,7 +460,7 @@ else if(k==='='){
 else{if(rOp!==null&&!rNeu){rAkku=rRechne(rAkku,rZahl(rAnz),rOp);rAnz=rText(rAkku)}else rAkku=rZahl(rAnz);rOp=k;rNeu=true}
 rZeig()}
 function rReset(){rAnz='0';rAkku=null;rOp=null;rNeu=true;$('#cv').textContent='';rZeig()}
-function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();$('#pk').style.display='none';rReset()}
+function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();infoZu();$('#pk').style.display='none';rReset()}
 function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}syncStart({still:true})}
 async function start(){try{const s=await api('/api/status');if(!s.bilder&&(!location.hash||location.hash==='#/'))location.hash='#/einst';else route()}catch(e){route()}}
 document.body.classList.add('gesperrt');rZeig();
