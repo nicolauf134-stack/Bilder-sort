@@ -43,11 +43,14 @@ class MainActivity : ComponentActivity() {
         if (server == null) {
             server = Server(applicationContext).also { it.start(fi.iki.elonen.NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
         }
-        window.statusBarColor = Color.parseColor("#0f1117")
-        window.navigationBarColor = Color.parseColor("#0f1117")
+        window.statusBarColor = Color.BLACK
+        window.navigationBarColor = Color.BLACK
+
+        // In der "Zuletzt verwendet"-Übersicht kein Vorschaubild der Fotos zeigen
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
 
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#0f1117"))
+        web.setBackgroundColor(Color.BLACK)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.webViewClient = WebViewClient()
@@ -63,12 +66,19 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 web.evaluateJavascript("zurueck()") { r ->
-                    if (r != "true") {
+                    if (r == "\"zu\"") finish()          // als Taschenrechner gesperrt → App schließen
+                    else if (r != "true") {
                         if (web.canGoBack()) web.goBack() else finish()
                     }
                 }
             }
         })
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Beim Verlassen der App sofort wieder als Taschenrechner sperren
+        if (::web.isInitialized) web.evaluateJavascript("if(window.sperren)sperren()", null)
     }
 
     override fun onResume() {

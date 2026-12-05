@@ -88,6 +88,14 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 .put("zugeordnet", store.anzahlZugeordnet()).put("ohne", store.anzahlOhne())
                 .put("import", JSONObject().put("laeuft", Importer.laeuft).put("text", Importer.text)
                     .put("fertig", Importer.fertig).put("gesamt", Importer.gesamt))
+            "/api/entsperren" -> JSONObject().put("ok", d.optString("pin") == prefs.pin)
+            "/api/pin" -> {
+                if (d.optString("alt") != prefs.pin) throw IllegalArgumentException("Alte Geheimzahl stimmt nicht")
+                val neu = d.optString("neu").trim()
+                if (!Regex("^[0-9]{4,10}$").matches(neu)) throw IllegalArgumentException("Neue Geheimzahl: 4 bis 10 Ziffern")
+                prefs.pin = neu
+                JSONObject().put("ok", true)
+            }
             "/api/einstellungen" -> {
                 if (d.has("pc")) prefs.pc = d.getString("pc").trim()
                 if (d.has("code")) prefs.code = d.getString("code").trim()

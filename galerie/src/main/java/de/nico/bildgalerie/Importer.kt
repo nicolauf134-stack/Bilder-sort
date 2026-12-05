@@ -19,6 +19,10 @@ class Prefs(ctx: Context) {
     var code: String
         get() = p.getString("code", "")!!
         set(v) = p.edit().putString("code", v).apply()
+    /** Geheimzahl für den Taschenrechner (danach "=" tippen). */
+    var pin: String
+        get() = p.getString("pin", "4313")!!
+        set(v) = p.edit().putString("pin", v).apply()
     var coverVersion: Int
         get() = p.getInt("cv", 0)
         set(v) = p.edit().putInt("cv", v).apply()
