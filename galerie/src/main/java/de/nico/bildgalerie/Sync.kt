@@ -16,11 +16,11 @@ object Sync {
     @Volatile var gesamt = 0
     @Volatile var zuletztOk = false
 
-    fun start(ctx: Context, restGruppieren: Boolean = false, still: Boolean = false) {
+    fun start(ctx: Context, restGruppieren: Boolean = false, still: Boolean = false, kategorien: Boolean = false) {
         if (laeuft || Importer.laeuft) return
         if (Prefs(ctx).pc.isBlank()) { if (!still) text = "Erst unter „Vom PC übernehmen“ Adresse und Code eintragen."; return }
         laeuft = true
-        Thread { run(ctx.applicationContext, restGruppieren) }.start()
+        Thread { run(ctx.applicationContext, restGruppieren, kategorien) }.start()
     }
 
     private fun post(url: String, code: String, body: String): Pair<Int, String> {
@@ -35,7 +35,7 @@ object Sync {
         return rc to txt
     }
 
-    private fun run(ctx: Context, restGruppieren: Boolean) {
+    private fun run(ctx: Context, restGruppieren: Boolean, kategorien: Boolean) {
         val prefs = Prefs(ctx)
         val store = Store.get(ctx)
         fertig = 0; gesamt = 0; zuletztOk = false
@@ -49,6 +49,24 @@ object Sync {
                 if (rc != 200) { text = "PC antwortet nicht richtig (Fehler $rc). Läuft die neueste Version des PC-Programms?"; return }
                 val j = JSONObject(t)
                 zusatz = " ${j.optInt("ordner")} neue Ordner (Neu_…) mit ${j.optInt("bilder")} Bildern."
+            }
+            if (kategorien) {
+                text = "PC sucht Kategorien (Zahnspange, Rauchen) …"
+                val (rc, t) = post("$base/api/kategorien", prefs.code, "{}")
+                if (rc == 403) { text = "Falscher Code."; return }
+                if (rc != 200) { text = "PC antwortet nicht richtig (Fehler $rc). Läuft die neueste Version des PC-Programms?"; return }
+                var st = JSONObject(t)
+                val ende = System.currentTimeMillis() + 3 * 60 * 60 * 1000L
+                while (System.currentTimeMillis() < ende) {
+                    Thread.sleep(2000)
+                    val c = Importer.verbindung("$base/api/kategorien/status", prefs.code)
+                    st = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                    c.disconnect()
+                    fertig = st.optInt("fertig"); gesamt = st.optInt("gesamt")
+                    text = "PC: " + st.optString("text")
+                    if (!st.optBoolean("laeuft")) break
+                }
+                zusatz += " " + st.optString("text")
             }
             text = "Gleiche mit dem PC ab …"
             val tReq = Store.jetzt()
