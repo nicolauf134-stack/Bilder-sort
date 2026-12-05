@@ -90,6 +90,7 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                     .put("fertig", Importer.fertig).put("gesamt", Importer.gesamt))
                 .put("sync", JSONObject().put("laeuft", Sync.laeuft).put("text", Sync.text)
                     .put("fertig", Sync.fertig).put("gesamt", Sync.gesamt).put("ok", Sync.zuletztOk))
+                .put("merkmale", JSONObject().put("version", prefs.merkmaleVersion).put("anzahl", store.anzahlMerkmale()))
             "/api/entsperren" -> JSONObject().put("ok", d.optString("pin") == prefs.pin)
             "/api/pin" -> {
                 if (d.optString("alt") != prefs.pin) throw IllegalArgumentException("Alte Geheimzahl stimmt nicht")
@@ -108,9 +109,15 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 JSONObject().put("ok", true)
             }
             "/api/sync" -> {
-                Sync.start(ctx, d.optBoolean("rest", false), d.optBoolean("still", false), d.optBoolean("kategorien", false))
+                Sync.start(ctx, d.optBoolean("rest", false), d.optBoolean("still", false), d.optBoolean("kategorien", false),
+                    d.optBoolean("merkmale", false))
                 JSONObject().put("ok", true)
             }
+            "/api/info" -> store.info(param("id")!!.toLong(), prefs.begriffe)
+            "/api/aehnlich" -> JSONObject().put("bilder", store.aehnlich(param("id")!!.toLong(), param("art") ?: "g"))
+            "/api/suche" -> store.suche(param("q") ?: "", prefs.begriffe).put("alle", JSONArray(prefs.begriffe))
+            "/api/textsuche" -> JSONObject().put("bilder", store.mitOrdner(Sync.pcTextsuche(ctx, param("q") ?: "")))
+            "/api/pc_merkmale" -> Sync.pcMerkmaleStatus(ctx)
             "/api/ablehnen" -> { store.ablehnen(d.getLong("bild"), d.getLong("person")); JSONObject().put("ok", true) }
             "/api/ablehnen_zurueck" -> {
                 store.ablehnenZurueck(d.getLong("bild"), d.getLong("person"), d.optDouble("sim", 0.5)); JSONObject().put("ok", true)

@@ -30,6 +30,12 @@ class Prefs(ctx: Context) {
     var seitLokal: Double
         get() = p.getString("seit_lokal", "0")!!.toDouble()
         set(v) = p.edit().putString("seit_lokal", v.toString()).apply()
+    var merkmaleVersion: Long
+        get() = p.getLong("mv", 0L)
+        set(v) = p.edit().putLong("mv", v).apply()
+    var begriffe: List<String>
+        get() = p.getString("begriffe", "")!!.split("\n").filter { it.isNotEmpty() }
+        set(v) = p.edit().putString("begriffe", v.joinToString("\n")).apply()
     var coverVersion: Int
         get() = p.getInt("cv", 0)
         set(v) = p.edit().putInt("cv", v).apply()
