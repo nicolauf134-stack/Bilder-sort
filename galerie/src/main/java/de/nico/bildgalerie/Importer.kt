@@ -23,6 +23,13 @@ class Prefs(ctx: Context) {
     var pin: String
         get() = p.getString("pin", "4313")!!
         set(v) = p.edit().putString("pin", v).apply()
+    /** Abgleich: Uhrzeit des PCs beim letzten Abgleich / eigene Uhrzeit beim letzten Abgleich */
+    var seitPc: Double
+        get() = p.getString("seit_pc", "0")!!.toDouble()
+        set(v) = p.edit().putString("seit_pc", v.toString()).apply()
+    var seitLokal: Double
+        get() = p.getString("seit_lokal", "0")!!.toDouble()
+        set(v) = p.edit().putString("seit_lokal", v.toString()).apply()
     var coverVersion: Int
         get() = p.getInt("cv", 0)
         set(v) = p.edit().putInt("cv", v).apply()
@@ -41,19 +48,19 @@ object Importer {
     @Volatile var fertig = 0
     @Volatile var gesamt = 0
 
-    private fun basis(adr: String): String {
+    fun basis(adr: String): String {
         val a = adr.trim().trimEnd('/')
         val s = if (a.startsWith("http://") || a.startsWith("https://")) a else "http://$a"
         return if (Regex("^https?://[^/:]+$").matches(s)) "$s:8765" else s
     }
 
-    private fun verbindung(url: String, code: String): HttpURLConnection =
+    fun verbindung(url: String, code: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
             setRequestProperty("X-Code", code.trim()); connectTimeout = 8000; readTimeout = 120000
         }
 
     fun start(ctx: Context, fehlendeErzwingen: Boolean = false) {
-        if (laeuft) return
+        if (laeuft || Sync.laeuft) return
         laeuft = true
         Thread { run(ctx.applicationContext, fehlendeErzwingen) }.start()
     }
@@ -112,6 +119,9 @@ object Importer {
                     }
                 }
                 prefs.coverVersion = prefs.coverVersion + 1
+                // Neu übernommen: ab jetzt wird nur noch abgeglichen, was sich danach ändert
+                prefs.seitPc = 0.0
+                prefs.seitLokal = Store.jetzt()
 
                 if (fehl > 0 && gef < fehl && fehl > 500) {
                     text = "Übernommen: ${personen.length()} Ordner. Auf dem Handy gefunden: $gef Bilder, es fehlen $fehl. " +
@@ -120,34 +130,47 @@ object Importer {
                 }
             }
 
-            // Fehlende Bilder vom PC laden (in den privaten App-Speicher, nicht in die Galerie)
-            val fehlende = store.fehlende()
-            if (fehlende.isNotEmpty()) {
-                val ziel = File(ctx.filesDir, "bilder").apply { mkdirs() }
-                gesamt = fehlende.size
-                for ((i, f) in fehlende.withIndex()) {
-                    fertig = i + 1
-                    text = "Lade fehlende Bilder vom PC $fertig / $gesamt …"
-                    try {
-                        val cc = verbindung("$base/api/original/${f.first}", prefs.code)
-                        if (cc.responseCode == 200) {
-                            val datei = File(ziel, "${f.first}_${f.second.replace('/', '_')}")
-                            val tmp = File(ziel, datei.name + ".teil")
-                            cc.inputStream.use { ins -> FileOutputStream(tmp).use { ins.copyTo(it) } }
-                            tmp.renameTo(datei)
-                            store.setzePfad(f.first, datei.absolutePath, datei.lastModified())
-                        }
-                        cc.disconnect()
-                    } catch (_: Exception) {
-                    }
-                }
-            }
+            fehlendeLaden(ctx, base, prefs.code) { t, f, g -> text = t; fertig = f; gesamt = g }
             text = "Fertig! ${store.anzahlBilder()} Bilder, davon ${store.anzahlZugeordnet()} in Ordnern, " +
                 "${store.anzahlOhne()} nicht zugeordnet."
         } catch (e: Exception) {
             text = "PC nicht erreichbar (${e.javaClass.simpleName}: ${e.message}). Läuft das PC-Programm, gleiches WLAN, Windows-Zugriff erlaubt?"
         } finally {
             laeuft = false
+        }
+    }
+
+    /** Bilder ohne Pfad: erst auf dem Handy suchen (Name + Größe), sonst vom PC in den App-Speicher laden. */
+    fun fehlendeLaden(ctx: Context, base: String, code: String, status: (String, Int, Int) -> Unit) {
+        val store = Store.get(ctx)
+        val prefs = Prefs(ctx)
+        val offen = store.fehlendeMitGroesse()
+        if (offen.isEmpty()) return
+        val gesucht = offen.associateBy { "${it.second}|${it.third}" }
+        status("Suche ${offen.size} neue Bilder auf dem Handy …", 0, 0)
+        for (q in prefs.quellen) {
+            File(q).walkTopDown().forEach { f ->
+                if (f.isFile) gesucht["${f.name}|${f.length()}"]?.let { store.setzePfad(it.first, f.absolutePath, f.lastModified()) }
+            }
+        }
+        // Original vom PC laden (in den privaten App-Speicher, nicht in die Galerie)
+        val fehlende = store.fehlende()
+        if (fehlende.isEmpty()) return
+        val ziel = File(ctx.filesDir, "bilder").apply { mkdirs() }
+        for ((i, f) in fehlende.withIndex()) {
+            status("Lade fehlende Bilder vom PC ${i + 1} / ${fehlende.size} …", i + 1, fehlende.size)
+            try {
+                val cc = verbindung("$base/api/original/${f.first}", code)
+                if (cc.responseCode == 200) {
+                    val datei = File(ziel, "${f.first}_${f.second.replace('/', '_')}")
+                    val tmp = File(ziel, datei.name + ".teil")
+                    cc.inputStream.use { ins -> FileOutputStream(tmp).use { ins.copyTo(it) } }
+                    tmp.renameTo(datei)
+                    store.setzePfad(f.first, datei.absolutePath, datei.lastModified())
+                }
+                cc.disconnect()
+            } catch (_: Exception) {
+            }
         }
     }
 }

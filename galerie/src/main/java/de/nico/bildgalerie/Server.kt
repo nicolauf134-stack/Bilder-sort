@@ -88,6 +88,8 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 .put("zugeordnet", store.anzahlZugeordnet()).put("ohne", store.anzahlOhne())
                 .put("import", JSONObject().put("laeuft", Importer.laeuft).put("text", Importer.text)
                     .put("fertig", Importer.fertig).put("gesamt", Importer.gesamt))
+                .put("sync", JSONObject().put("laeuft", Sync.laeuft).put("text", Sync.text)
+                    .put("fertig", Sync.fertig).put("gesamt", Sync.gesamt).put("ok", Sync.zuletztOk))
             "/api/entsperren" -> JSONObject().put("ok", d.optString("pin") == prefs.pin)
             "/api/pin" -> {
                 if (d.optString("alt") != prefs.pin) throw IllegalArgumentException("Alte Geheimzahl stimmt nicht")
@@ -104,6 +106,14 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             "/api/quelle_entfernen" -> {
                 prefs.quellen = prefs.quellen.filter { it != d.getString("pfad") }
                 JSONObject().put("ok", true)
+            }
+            "/api/sync" -> {
+                Sync.start(ctx, d.optBoolean("rest", false), d.optBoolean("still", false))
+                JSONObject().put("ok", true)
+            }
+            "/api/ablehnen" -> { store.ablehnen(d.getLong("bild"), d.getLong("person")); JSONObject().put("ok", true) }
+            "/api/ablehnen_zurueck" -> {
+                store.ablehnenZurueck(d.getLong("bild"), d.getLong("person"), d.optDouble("sim", 0.5)); JSONObject().put("ok", true)
             }
             "/api/import" -> {
                 Importer.start(ctx, d.optBoolean("fehlende", false))
