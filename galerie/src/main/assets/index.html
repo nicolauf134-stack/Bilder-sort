@@ -94,6 +94,18 @@ nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
 .balken div{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
 #toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%) translateY(20px);background:#262b38;border:1px solid #39405a;padding:11px 16px;border-radius:12px;opacity:0;transition:.22s;z-index:90;max-width:90vw;text-align:center;font-size:14px;pointer-events:none}
 #toast.an{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Vorschläge */
+.ph .vn{position:absolute;left:0;right:0;bottom:0;background:rgba(10,12,18,.72);color:#ffd27a;font-size:10px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:rgba(15,17,23,.86);border:1px solid #3a4054;border-radius:16px;padding:8px 10px;backdrop-filter:blur(6px)}
+.vs img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#2a2f3c;opacity:1}
+.vs small{display:block;color:var(--amber);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.vs b{font-size:16px}
+.vsk{display:flex;gap:10px;margin-bottom:12px}
+.vsk button{flex:1;padding:13px 10px;font-size:16px;font-weight:600}
+.vsk .ja{background:var(--green);border:0;color:#062b1b}
+.vsk .nein{color:var(--red)}
+.it.vor{background:rgba(255,181,71,.10);border:1px solid rgba(255,181,71,.35)}
+.titel .mini{padding:7px 11px;font-size:16px}
 /* Taschenrechner-Tarnung */
 #calc{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px 22px;font-family:system-ui,Roboto,sans-serif}
 #calc .anz{color:#fff;text-align:right;font-size:72px;font-weight:300;padding:0 10px 16px;white-space:nowrap;overflow:hidden;text-overflow:clip}
@@ -148,7 +160,7 @@ function merke(id){zuletzt=[id,...zuletzt.filter(x=>x!==id)].slice(0,10);localSt
 let suchText='';
 async function zeigePersonen(){nav(1);leiste(null);await laden();
 const ohneP=P.filter(p=>!p.unwichtig);
-$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Personen</h1><span class="stats">${ohneP.length} Ordner · ${ST.zugeordnet.toLocaleString('de')} Bilder</span></div>
+$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Personen</h1><span class="stats">${ohneP.length} Ordner · ${ST.zugeordnet.toLocaleString('de')} Bilder</span><button class="mini" onclick="syncStart({})" title="Mit PC synchronisieren">⟳</button></div>
 <input class="suche" id="ps" placeholder="Ordner suchen …" value="${esc(suchText)}" oninput="suchText=this.value;renderPersonen()"></div><main id="pm"></main>`;renderPersonen()}
 function renderPersonen(){const q=suchText.trim().toLowerCase();
 let L=P.filter(p=>p.name.toLowerCase().includes(q));
@@ -184,15 +196,15 @@ let ohneSeite=0;const PRO=180;let ohneAlle=[];
 async function zeigeOhne(){nav(3);auswahl=true;lbModus='ohne';await laden();const j=await api('/api/ohne');ohneAlle=j.bilder;renderOhne()}
 function renderOhne(){aktuell=ohneAlle.slice(ohneSeite*PRO,(ohneSeite+1)*PRO);const seiten=Math.max(1,Math.ceil(ohneAlle.length/PRO));if(ohneSeite>=seiten)ohneSeite=seiten-1;
 $('#app').innerHTML=`<div class="top"><div class="titel"><h1>Nicht zugeordnet</h1><span class="stats">${ohneAlle.length.toLocaleString('de')} Bilder</span></div></div><main>
-<div class="hinweis">Antippen zum Auswählen, dann unten „Zuordnen“. Schneller geht's mit <b>Swipen</b> unten in der Leiste.</div>
+<div class="hinweis">Antippen zum Auswählen, dann unten „Zuordnen“. Schneller geht's mit <b>Swipen</b> unten in der Leiste. ⭐ = Vorschlag vom PC (steht vorne).</div>
 <div class="reihe"><button class="prim" onclick="location.hash='#/swipe'">⇆ Jetzt swipen</button></div>
-<div class="photos sel-an" id="photos">`+aktuell.map((b,i)=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')+`</div>
+<div class="photos sel-an" id="photos">`+aktuell.map((b,i)=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span>${vorP(b)?`<span class="vn">⭐ ${esc(vorP(b).name)}</span>`:''}</div>`).join('')+`</div>
 <div class="reihe" style="margin-top:14px;justify-content:center">${ohneSeite>0?`<button onclick="ohneSeite--;renderOhne();scrollTo(0,0)">‹ Zurück</button>`:''}<span class="hinweis" style="align-self:center;margin:0">Seite ${ohneSeite+1}/${seiten}</span>${ohneSeite+1<seiten?`<button onclick="ohneSeite++;renderOhne();scrollTo(0,0)">Weiter ›</button>`:''}</div>
 ${ohneAlle.length?'':'<div class="leer">Alles zugeordnet! 🎉</div>'}</main>`;
 leiste(`<span class="info" id="selinfo">0 ausgewählt</span><button onclick="ohneAnsehen()">🔍</button><button onclick="ohneUnwichtig()">🗑</button><button class="prim" onclick="ohneZuordnen()">Zuordnen …</button>`)}
 function ohneAnsehen(){const ids=gewaehlt();const i=ids.length?aktuell.findIndex(b=>b.id===ids[0]):0;if(aktuell.length)lbAuf(Math.max(0,i))}
 async function ohneUnwichtig(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/unwichtig',{bilder:ids});toast(ids.length+' → Unwichtig');ohneWeg(ids)}
-function ohneZuordnen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}zuordnen(ids,()=>ohneWeg(ids))}
+function ohneZuordnen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}const v=vorP(ohneAlle.find(b=>b.id===ids[0]));zuordnen(ids,()=>ohneWeg(ids),null,v&&v.id)}
 function ohneWeg(ids){ohneAlle=ohneAlle.filter(b=>!ids.includes(b.id));renderOhne()}
 
 // ================= Zuordnen mit Suche =================
@@ -201,18 +213,19 @@ function picker(opt,cb){pkOpt=opt;pkCb=cb;$('#pkt').textContent=opt.titel||'Zuor
 function pkZu(){$('#pk').style.display='none';if(pkOpt.abbruch)pkOpt.abbruch()}
 function pkRender(){const q=$('#pkq').value.trim().toLowerCase();
 let L=P.filter(p=>!p.unwichtig&&p.id!==pkOpt.ausser&&p.name.toLowerCase().includes(q));
+const vor=pkOpt.vorschlag&&PM[pkOpt.vorschlag]&&!q?PM[pkOpt.vorschlag]:null;
 const rang=p=>{const i=zuletzt.indexOf(p.id);return i<0?999:i};
 L.sort((a,b)=>{if(q){const sa=a.name.toLowerCase().startsWith(q)?0:1,sb=b.name.toLowerCase().startsWith(q)?0:1;if(sa!==sb)return sa-sb}return rang(a)-rang(b)||(benannt(b)-benannt(a))||a.name.localeCompare(b.name,'de',{numeric:true})});
+if(vor)L=[vor,...L.filter(p=>p.id!==vor.id)];
 pkTreffer=L.slice(0,80);
 let h='';
-if(!q&&zuletzt.some(id=>PM[id]))h+='<div class="abschnitt">Zuletzt & alle Ordner</div>';
-h+=pkTreffer.map((p,i)=>`<div class="it" onclick="pkWahl(${i})"><img loading="lazy" src="${cover(p)}"><span>${esc(p.name)}</span><span class="c">${p.anzahl}</span></div>`).join('');
+h+=pkTreffer.map((p,i)=>(vor&&i===0?'<div class="abschnitt">⭐ Vorschlag vom PC</div>':'')+((vor?i===1:i===0)&&!q&&zuletzt.some(id=>PM[id])?'<div class="abschnitt">Zuletzt & alle Ordner</div>':'')+`<div class="it ${vor&&i===0?'vor':''}" onclick="pkWahl(${i})"><img loading="lazy" src="${cover(p)}"><span>${esc(p.name)}</span><span class="c">${p.anzahl}</span></div>`).join('');
 if(q&&!pkOpt.keineNeue)h+=`<div class="it neu" onclick="pkNeu()">＋ Neuer Ordner „${esc($('#pkq').value.trim())}“</div>`;
 if(!pkTreffer.length&&!q)h+='<div class="leer">Keine Ordner vorhanden.</div>';
 $('#pkl').innerHTML=h}
 function pkWahl(i){const p=pkTreffer[i];if(!p)return;const cb=pkCb;pkOpt.abbruch=null;$('#pk').style.display='none';merke(p.id);cb&&cb(p.id,null)}
 function pkNeu(){const n=$('#pkq').value.trim();if(!n)return;const cb=pkCb;pkOpt.abbruch=null;$('#pk').style.display='none';cb&&cb(null,n)}
-function zuordnen(ids,fertig,abbruch){picker({titel:'Zuordnen',hinweis:ids.length>1?ids.length+' Bilder zuordnen zu:':'Zu welchem Ordner?',bild:'/thumb/'+ids[0],abbruch},async(z,neu)=>{
+function zuordnen(ids,fertig,abbruch,vorschlag){picker({titel:'Zuordnen',hinweis:ids.length>1?ids.length+' Bilder zuordnen zu:':'Zu welchem Ordner?',bild:'/thumb/'+ids[0],abbruch,vorschlag},async(z,neu)=>{
 let name,ziel=z;if(neu){const j=await api('/api/neue_person',{name:neu,bilder:ids});merke(j.id);name=j.name;ziel=j.id}else{await api('/api/hinzufuegen',{nach:z,bilder:ids});name=PM[z].name}
 toast('→ '+name);await laden();fertig&&fertig(ziel)})}
 
@@ -222,20 +235,21 @@ function lbAuf(i){lbI=i;lbZeig();$('#lbzu').style.display=lbModus==='ohne'?'bloc
 function lbZeig(){const b=aktuell[lbI];if(!b)return;$('#lbimg').src='/bild/'+b.id;$('#lbcap').textContent=(lbI+1)+' / '+aktuell.length;[lbI+1,lbI-1].forEach(k=>{if(aktuell[k])new Image().src='/bild/'+aktuell[k].id})}
 function lbNav(d){if(!aktuell.length)return;lbI=(lbI+d+aktuell.length)%aktuell.length;lbZeig()}
 function lbZu(){$('#lb').style.display='none'}
-function lbZuordnen(){const b=aktuell[lbI];if(!b)return;zuordnen([b.id],()=>{ohneAlle=ohneAlle.filter(x=>x.id!==b.id);aktuell=aktuell.filter(x=>x.id!==b.id);if(!aktuell.length){lbZu();renderOhne();return}if(lbI>=aktuell.length)lbI=0;lbZeig();renderOhne()})}
+function lbZuordnen(){const b=aktuell[lbI];if(!b)return;const v=vorP(b);zuordnen([b.id],()=>{ohneAlle=ohneAlle.filter(x=>x.id!==b.id);aktuell=aktuell.filter(x=>x.id!==b.id);if(!aktuell.length){lbZu();renderOhne();return}if(lbI>=aktuell.length)lbI=0;lbZeig();renderOhne()},null,v&&v.id)}
 (()=>{let x0=null;const lb=$('#lb');lb.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});lb.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)lbNav(dx<0?1:-1);x0=null})})();
 
 // ================= Swipen =================
 let swList=[],swPos=0,swVerlauf=[];
 async function zeigeSwipe(){nav(2);leiste(null);await laden();const j=await api('/api/ohne');swList=j.bilder;swPos=0;swVerlauf=[];
-$('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ zuordnen · ← weiter · ↑ unwichtig</span></div><div class="stapel" id="stapel"></div>
+$('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ ja · ← nein/weiter · ↑ unwichtig</span></div><div class="stapel" id="stapel"></div><div id="vsk"></div>
 <div class="knoepfe"><button class="rund klein" onclick="swRueck()" title="Rückgängig">↶</button><button class="rund" onclick="swAktion('weiter')" title="Weiter">✕</button>
 <button class="rund gross" onclick="swAktion('zu')" title="Zuordnen">★</button><button class="rund" onclick="swAktion('unw')" title="Unwichtig">🗑</button><button class="rund klein" onclick="swGross()" title="Groß">⤢</button></div></div>`;
 swRender()}
 function swRender(){const st=$('#stapel');if(!st)return;$('#swn').textContent=swList.length?`noch ${(swList.length-swPos).toLocaleString('de')} Bilder`:'';
-if(swPos>=swList.length){st.innerHTML=`<div class="leer">${swList.length?'Durch! Alle Bilder angesehen.<br><br><button onclick="zeigeSwipe()">Nochmal von vorn</button>':'Keine nicht zugeordneten Bilder. 🎉'}</div>`;return}
-const b=swList[swPos],n=swList[swPos+1];
-st.innerHTML=(n?`<div class="karte hinten"><img src="/bild/${n.id}"></div>`:'')+`<div class="karte" id="karte"><img src="/bild/${b.id}"><div class="stempel st-zu">ZUORDNEN</div><div class="stempel st-weiter">WEITER</div><div class="stempel st-unw">UNWICHTIG</div></div>`;
+if(swPos>=swList.length){$('#vsk').innerHTML='';st.innerHTML=`<div class="leer">${swList.length?'Durch! Alle Bilder angesehen.<br><br><button onclick="zeigeSwipe()">Nochmal von vorn</button>':'Keine nicht zugeordneten Bilder. 🎉'}</div>`;return}
+const b=swList[swPos],n=swList[swPos+1],v=vorP(b);
+st.innerHTML=(n?`<div class="karte hinten"><img src="/bild/${n.id}"></div>`:'')+`<div class="karte" id="karte"><img src="/bild/${b.id}"><div class="stempel st-zu">${v?'PASST':'ZUORDNEN'}</div><div class="stempel st-weiter">${v?'PASST NICHT':'WEITER'}</div><div class="stempel st-unw">UNWICHTIG</div>${v?`<div class="vs"><img src="${cover(v)}"><div><small>⭐ Vorschlag · ${Math.round(b.vorschlag.sim*100)} %</small><b>${esc(v.name)}</b></div></div>`:''}</div>`;
+$('#vsk').innerHTML=v?`<div class="vsk"><button class="nein" onclick="swAktion('nein')">✗ Passt nicht</button><button class="ja" onclick="swAktion('passt')">✓ Passt</button></div>`:'';
 if(swList[swPos+2])new Image().src='/bild/'+swList[swPos+2].id;
 swZiehen($('#karte'))}
 function swZiehen(k){let sx=0,sy=0,dx=0,dy=0,an=false;
@@ -243,17 +257,20 @@ k.addEventListener('touchstart',e=>{an=true;sx=e.touches[0].clientX;sy=e.touches
 k.addEventListener('touchmove',e=>{if(!an)return;dx=e.touches[0].clientX-sx;dy=e.touches[0].clientY-sy;k.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;
 k.querySelector('.st-zu').style.opacity=Math.max(0,Math.min(1,dx/110));k.querySelector('.st-weiter').style.opacity=Math.max(0,Math.min(1,-dx/110));k.querySelector('.st-unw').style.opacity=Math.max(0,Math.min(1,-dy/120)*(Math.abs(dx)<80?1:0))},{passive:true});
 k.addEventListener('touchend',()=>{an=false;k.style.transition='transform .25s';
-if(dx>110)swAktion('zu');else if(dx<-110)swAktion('weiter');else if(dy<-130&&Math.abs(dx)<90)swAktion('unw');else{k.style.transform='';k.querySelectorAll('.stempel').forEach(s=>s.style.opacity=0)}})}
+const hv=!!vorP(swList[swPos]);if(dx>110)swAktion(hv?'passt':'zu');else if(dx<-110)swAktion(hv?'nein':'weiter');else if(dy<-130&&Math.abs(dx)<90)swAktion('unw');else{k.style.transform='';k.querySelectorAll('.stempel').forEach(s=>s.style.opacity=0)}})}
 function swWeg(richtung){const k=$('#karte');if(!k)return Promise.resolve();k.style.transition='transform .28s, opacity .28s';
 k.style.transform=richtung==='rechts'?'translate(130%,0) rotate(18deg)':richtung==='links'?'translate(-130%,0) rotate(-18deg)':'translate(0,-130%)';k.style.opacity='0';return new Promise(r=>setTimeout(r,260))}
 function swZurueckSchnappen(){const k=$('#karte');if(!k)return;k.style.transition='transform .25s';k.style.transform='';k.style.opacity='1';k.querySelectorAll('.stempel').forEach(s=>s.style.opacity=0)}
 async function swAktion(a){const b=swList[swPos];if(!b)return;
 if(a==='weiter'){await swWeg('links');swVerlauf.push({id:b.id,a:'weiter'});swPos++;swRender()}
 else if(a==='unw'){await swWeg('oben');const j=await api('/api/unwichtig',{bilder:[b.id]});swVerlauf.push({id:b.id,a:'unw',ziel:j.id});swPos++;toast('🗑 Unwichtig');swRender()}
+else if(a==='passt'){const v=vorP(b);if(!v)return;await swWeg('rechts');await api('/api/hinzufuegen',{nach:v.id,bilder:[b.id]});merke(v.id);swVerlauf.push({id:b.id,a:'zu',ziel:v.id});swPos++;toast('✓ → '+v.name);swRender()}
+else if(a==='nein'){const v=vorP(b);if(!v)return;await swWeg('links');await api('/api/ablehnen',{bild:b.id,person:v.id});swVerlauf.push({id:b.id,a:'nein',obj:b,vs:b.vorschlag});delete b.vorschlag;swPos++;swRender()}
 else if(a==='zu'){const k=$('#karte');if(k){k.style.transition='transform .2s';k.style.transform='translate(40px,0) rotate(3deg)'}
-zuordnen([b.id],async z=>{await swWeg('rechts');swVerlauf.push({id:b.id,a:'zu',ziel:z});swPos++;swRender()},()=>swZurueckSchnappen())}}
+const v=vorP(b);zuordnen([b.id],async z=>{await swWeg('rechts');swVerlauf.push({id:b.id,a:'zu',ziel:z});swPos++;swRender()},()=>swZurueckSchnappen(),v&&v.id)}}
 async function swRueck(){const v=swVerlauf.pop();if(!v){toast('Nichts rückgängig zu machen');return}
-if(v.a!=='weiter'&&v.ziel)await api('/api/entfernen',{person:v.ziel,bilder:[v.id]});
+if(v.a==='nein'){await api('/api/ablehnen_zurueck',{bild:v.id,person:v.vs.person,sim:v.vs.sim});v.obj.vorschlag=v.vs}
+if(v.a!=='weiter'&&v.a!=='nein'&&v.ziel)await api('/api/entfernen',{person:v.ziel,bilder:[v.id]});
 swPos=Math.max(0,swPos-1);if(swList[swPos].id!==v.id){swList.splice(swPos,0,{id:v.id})}toast('↶ Rückgängig');swRender()}
 function swGross(){const b=swList[swPos];if(!b)return;aktuell=[b];lbModus='swipe';lbAuf(0)}
 
@@ -270,6 +287,10 @@ ${s.quellen.map(q=>`<div class="it"><span>📁 ${esc(q.replace(/^\/storage\/emul
 <button class="prim" onclick="importStart(false)" style="width:100%">⇣ Sortierung vom PC übernehmen</button>
 ${s.bilder?'<div class="hinweis" style="margin-top:8px">⚠ Übernehmen ersetzt die Sortierung in der App durch die vom PC.</div>':''}
 <div id="imp" style="margin-top:10px"></div></div>
+<div class="feld"><h3>4. Mit PC synchronisieren</h3><div class="hinweis">Gleicht in <b>beide Richtungen</b> ab: Umbenennen, Zuordnen, Verschieben, Zusammenführen und neue Ordner – egal ob am Handy oder am PC gemacht. Bei Widersprüchen gewinnt die neuere Änderung. Dabei kommen auch die ⭐ Vorschläge vom PC. (Passiert auch automatisch beim Öffnen, wenn der PC erreichbar ist.)</div>
+<button class="prim" onclick="syncStart({})" style="width:100%">⟳ Jetzt synchronisieren</button>
+<button onclick="if(confirm('Am PC alle Gesichter, die zu keinem bestehenden Ordner passen, nach Ähnlichkeit in neue Ordner (Neu_001 …) packen? Bestehende Ordner bleiben, wie sie sind.'))syncStart({rest:true})" style="width:100%;margin-top:8px">Übrige ähnliche Gesichter in neue Ordner packen</button>
+<div id="syncinfo" style="margin-top:10px">${s.sync&&s.sync.text?`<div class="hinweis" style="margin:0">${esc(s.sync.text)}</div>`:''}</div></div>
 <div class="feld"><h3>Taschenrechner-Geheimzahl</h3><div class="hinweis">Die App sieht aus wie ein Taschenrechner. Geheimzahl eintippen und <b>=</b> drücken öffnet die Galerie. Beim Verlassen sperrt sie sich wieder.</div>
 <input id="pinalt" placeholder="Bisherige Geheimzahl" inputmode="numeric" type="password"><input id="pinneu" placeholder="Neue Geheimzahl (4–10 Ziffern)" inputmode="numeric" type="password">
 <button onclick="pinAendern()" style="width:100%">Geheimzahl ändern</button></div>
@@ -284,6 +305,14 @@ await api('/api/import',{fehlende});importPoll()}
 function importAnzeige(i){const e=$('#imp');if(!e||!i)return;if(!i.text){e.innerHTML='';return}
 e.innerHTML=`<div class="${i.laeuft?'':'ok'}" style="font-size:14px">${i.laeuft?'⟳ ':''}${esc(i.text)}</div>${i.laeuft&&i.gesamt?`<div class="balken"><div style="width:${Math.round(i.fertig*100/i.gesamt)}%"></div></div>`:''}`}
 function importPoll(){clearInterval(einstTimer);einstTimer=setInterval(async()=>{const s=await api('/api/status');importAnzeige(s.import);if(!s.import.laeuft){clearInterval(einstTimer);await laden();if(location.hash==='#/einst')zeigeEinst()}},900)}
+
+// ================= Abgleich mit dem PC =================
+let syncTimer=null;
+function vorP(b){return b&&b.vorschlag&&PM[b.vorschlag.person]&&!PM[b.vorschlag.person].unwichtig?PM[b.vorschlag.person]:null}
+async function syncStart(opt){try{await api('/api/sync',opt)}catch(e){return}if(!opt.still)toast('⟳ Synchronisiere …');syncPoll(!!opt.still)}
+function syncPoll(still){clearInterval(syncTimer);syncTimer=setInterval(async()=>{let s;try{s=await api('/api/status')}catch(e){clearInterval(syncTimer);return}const y=s.sync;
+const e=$('#syncinfo');if(e)e.innerHTML=`<div class="${y.laeuft?'hinweis':y.ok?'ok':'warn'}" style="margin:0;font-size:14px">${y.laeuft?'⟳ ':''}${esc(y.text)}</div>${y.laeuft&&y.gesamt?`<div class="balken"><div style="width:${Math.round(y.fertig*100/y.gesamt)}%"></div></div>`:''}`;
+if(!y.laeuft){clearInterval(syncTimer);if(!still||y.ok)toast(y.text.split('.')[0]);if(y.ok&&!gesperrt){await laden();const h=location.hash||'#/';if(h==='#/'||h==='#/ohne'||h==='#/einst')route()}}},800)}
 
 // ================= Navigation =================
 function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();$('#pk').style.display='none';
@@ -312,7 +341,7 @@ else{if(rOp!==null&&!rNeu){rAkku=rRechne(rAkku,rZahl(rAnz),rOp);rAnz=rText(rAkku
 rZeig()}
 function rReset(){rAnz='0';rAkku=null;rOp=null;rNeu=true;$('#cv').textContent='';rZeig()}
 function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();$('#pk').style.display='none';rReset()}
-function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}}
+function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}syncStart({still:true})}
 async function start(){try{const s=await api('/api/status');if(!s.bilder&&(!location.hash||location.hash==='#/'))location.hash='#/einst';else route()}catch(e){route()}}
 document.body.classList.add('gesperrt');rZeig();
 </script></body></html>
