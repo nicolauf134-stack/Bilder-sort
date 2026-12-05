@@ -110,7 +110,7 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             }
             "/api/sync" -> {
                 Sync.start(ctx, d.optBoolean("rest", false), d.optBoolean("still", false), d.optBoolean("kategorien", false),
-                    d.optBoolean("merkmale", false))
+                    d.optBoolean("merkmale", false), d.optBoolean("explizit", false))
                 JSONObject().put("ok", true)
             }
             "/api/info" -> store.info(param("id")!!.toLong(), prefs.begriffe)

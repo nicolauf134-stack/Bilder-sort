@@ -29,8 +29,8 @@ android {
         applicationId = "de.nico.bildgalerie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.5"
+        versionCode = 8
+        versionName = "1.6"
     }
 
     if (keystoreOk) {

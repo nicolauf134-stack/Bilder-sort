@@ -18,11 +18,11 @@ object Sync {
     @Volatile var zuletztOk = false
 
     fun start(ctx: Context, restGruppieren: Boolean = false, still: Boolean = false, kategorien: Boolean = false,
-              merkmale: Boolean = false) {
+              merkmale: Boolean = false, explizit: Boolean = false) {
         if (laeuft || Importer.laeuft) return
         if (Prefs(ctx).pc.isBlank()) { if (!still) text = "Erst unter „Vom PC übernehmen“ Adresse und Code eintragen."; return }
         laeuft = true
-        Thread { run(ctx.applicationContext, restGruppieren, kategorien, merkmale) }.start()
+        Thread { run(ctx.applicationContext, restGruppieren, kategorien, merkmale, explizit) }.start()
     }
 
     private fun post(url: String, code: String, body: String): Pair<Int, String> {
@@ -80,7 +80,7 @@ object Sync {
         return n
     }
 
-    private fun run(ctx: Context, restGruppieren: Boolean, kategorien: Boolean, merkmale: Boolean) {
+    private fun run(ctx: Context, restGruppieren: Boolean, kategorien: Boolean, merkmale: Boolean, explizit: Boolean) {
         val prefs = Prefs(ctx)
         val store = Store.get(ctx)
         fertig = 0; gesamt = 0; zuletztOk = false
@@ -95,12 +95,13 @@ object Sync {
                 val j = JSONObject(t)
                 zusatz = " ${j.optInt("ordner")} neue Ordner (Neu_…) mit ${j.optInt("bilder")} Bildern."
             }
-            if (kategorien) {
-                text = "PC sucht Kategorien (Zahnspange, Rauchen) …"
-                val (rc, t) = post("$base/api/kategorien", prefs.code, "{}")
+            if (kategorien || explizit) {
+                text = if (explizit) "PC trennt explizite Bilder (nur nicht zugeordnete) …" else "PC sucht Kategorien (Zahnspange, Rauchen) …"
+                val (rc, t) = post("$base/api/kategorien", prefs.code, if (explizit) "{\"nur\":[\"Explizit\"]}" else "{}")
                 if (rc == 403) { text = "Falscher Code."; return }
                 if (rc != 200) { text = "PC antwortet nicht richtig (Fehler $rc). Läuft die neueste Version des PC-Programms?"; return }
                 var st = JSONObject(t)
+                if (!st.optBoolean("gestartet", true) && !st.optBoolean("laeuft")) { text = "PC: " + st.optString("text"); return }
                 val ende = System.currentTimeMillis() + 3 * 60 * 60 * 1000L
                 while (System.currentTimeMillis() < ende) {
                     Thread.sleep(2000)
