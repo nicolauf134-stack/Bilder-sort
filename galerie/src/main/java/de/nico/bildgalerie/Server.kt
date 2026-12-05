@@ -108,7 +108,7 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 JSONObject().put("ok", true)
             }
             "/api/sync" -> {
-                Sync.start(ctx, d.optBoolean("rest", false), d.optBoolean("still", false))
+                Sync.start(ctx, d.optBoolean("rest", false), d.optBoolean("still", false), d.optBoolean("kategorien", false))
                 JSONObject().put("ok", true)
             }
             "/api/ablehnen" -> { store.ablehnen(d.getLong("bild"), d.getLong("person")); JSONObject().put("ok", true) }
