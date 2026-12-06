@@ -226,6 +226,36 @@ body.gesperrt nav,body.gesperrt .leiste{display:none}
 .dt span{color:var(--muted)}
 .dt b{font-weight:500;word-break:break-word}
 .ph .vg{position:absolute;inset:0;pointer-events:none}
+/* Stories / Highlights */
+.stories{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 -12px 14px;padding:2px 12px}
+.stories::-webkit-scrollbar{display:none}
+.sty{flex:none;width:112px;height:168px;border-radius:18px;overflow:hidden;position:relative;cursor:pointer;background:#1a1e27;border:2px solid transparent;
+ background-clip:padding-box;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.sty.neu{border-color:#8fa6ff;box-shadow:0 0 0 2px rgba(164,108,255,.55),0 6px 18px rgba(0,0,0,.35)}
+.sty img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 6s ease}
+.sty:hover img{transform:scale(1.08)}
+.sty .sg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 40%,rgba(0,0,0,.85))}
+.sty b{position:absolute;left:9px;right:9px;bottom:22px;font-size:13.5px;line-height:1.15;text-shadow:0 1px 4px #000}
+.sty small{position:absolute;left:9px;right:9px;bottom:7px;font-size:10.5px;color:#c9cee0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sty{position:fixed;inset:0;background:#000;z-index:55;display:none;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#sty .ebene{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity .7s ease}
+#sty .ebene.an{opacity:1}
+#sty .ebene .bg{position:absolute;inset:-30px;background:inherit;background-size:cover;background-position:center;filter:blur(28px) brightness(.45)}
+#sty .ebene img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:var(--ox,50%) var(--oy,50%)}
+#sty .ebene.an img{animation:kb 7s ease-out forwards}
+@keyframes kb{from{transform:scale(1.0)}to{transform:scale(1.14) translate(var(--tx,0),var(--ty,0))}}
+#sty.pause .ebene.an img{animation-play-state:paused}
+#sty .balken2{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:3px;z-index:3}
+#sty .balken2 i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+#sty .balken2 i b{display:block;height:100%;width:0;background:#fff}
+#sty .kopf2{position:absolute;top:22px;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:3;text-shadow:0 1px 4px #000}
+#sty .kopf2 .t{flex:1;min-width:0}#sty .kopf2 .t b{display:block;font-size:17px}#sty .kopf2 .t span{font-size:12.5px;color:#d6dae6}
+#sty .kopf2 button{background:rgba(255,255,255,.16);border:0;border-radius:50%;width:40px;height:40px;padding:0;font-size:18px}
+#sty .fuss{position:absolute;left:12px;right:12px;bottom:18px;display:flex;gap:8px;justify-content:center;z-index:3}
+#sty .fuss button{background:rgba(255,255,255,.16);border:0;border-radius:22px;padding:10px 16px;backdrop-filter:blur(6px)}
+#sty .tipp{position:absolute;top:80px;bottom:80px;z-index:2}#sty .tipp.l{left:0;width:33%}#sty .tipp.r{right:0;width:67%}
+.swchips{display:flex;gap:6px;margin:6px 0 0;overflow-x:auto;scrollbar-width:none}.swchips::-webkit-scrollbar{display:none}
+.swchips .chip{padding:5px 10px;font-size:12.5px}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -240,6 +270,10 @@ body.gesperrt nav,body.gesperrt .leiste{display:none}
 <div style="padding:0 12px"><input class="suche" id="pkq" placeholder="Ordner suchen oder neuen Namen eintippen …" autocomplete="off" oninput="pkRender()" onkeydown="if(event.key==='Enter'&&pkTreffer.length){pkWahl(0);event.preventDefault()}"></div>
 <div class="pkl" id="pkl"></div></div></div>
 <div id="toast"></div>
+<div id="sty"><div class="ebene" id="stA"><div class="bg"></div><img></div><div class="ebene" id="stB"><div class="bg"></div><img></div>
+<div class="balken2" id="stBal"></div><div class="kopf2"><div class="t"><b id="stT"></b><span id="stU"></span></div><button onclick="stTon()" id="stP" title="Pause">❚❚</button><button onclick="stZu()">✕</button></div>
+<div class="tipp l" id="stL"></div><div class="tipp r" id="stR"></div>
+<div class="fuss"><button id="stO" onclick="stOrdner()">📁 Ordner öffnen</button><button onclick="stAnsehen()">⤢ Ansehen</button><button id="stF" onclick="stFav()">♡</button></div></div>
 <div id="info" class="sheet" onclick="if(event.target.id==='info')infoZu()"><div class="box" id="infobox"></div></div>
 <div id="menu" class="sheet" onclick="if(event.target.id==='menu')menuZu()"><div class="box" id="menubox"></div></div>
 <div id="calc"><div class="verlauf" id="cv"></div><div class="anz" id="ca">0</div><div class="tasten">
@@ -309,6 +343,7 @@ const zul=zuletzt.map(i=>PM[i]).filter(p=>p&&!p.unwichtig).slice(0,10);
 const begr=s.begriffe||[];
 const av=p=>`<div class="av" onclick="location.hash='#/p/${p.id}'"><img loading="lazy" src="${cover(p)}"><span>${esc(p.name)}</span></div>`;
 $('#app').innerHTML=kopfzeile('Galerie','',false,`<button class="icon" onclick="syncStart({})" title="Mit PC synchronisieren">${I.sync}</button>`)+`<main>
+<div class="stories" id="stories"></div>
 <div class="hero" onclick="location.hash='#/ohne'"><div class="zahl">${fmt(s.bilder)}</div><div class="unter">Fotos in der App</div>
 <div class="bal"><div style="width:${anteil}%"></div></div><div class="klein"><span>${fmt(s.zugeordnet)} in Ordnern (${anteil} %)</span><span>${fmt(s.ohne)} unsortiert</span></div></div>
 <div class="kacheln">
@@ -333,7 +368,7 @@ ${unben?`<div class="zeile2" onclick="location.hash='#/benennen'"><div class="ic
 ${zul.length?`<h2>Zuletzt benutzt</h2><div class="avs">${zul.map(av).join('')}</div>`:''}
 ${gross.length?`<h2>Größte Ordner</h2><div class="avs">${gross.map(av).join('')}<div class="av" onclick="location.hash='#/ordner'"><img style="background:var(--panel2)" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 62 62'><text x='31' y='39' font-size='22' text-anchor='middle' fill='%239097a8'>›</text></svg>"><span>Alle</span></div></div>`:''}
 ${!s.bilder?'<div class="leer">Noch keine Bilder in der App.<br><a href="#/einst">Unter „Mehr“ einrichten</a></div>':''}
-</main>`;window.scrollTo(0,0)}
+</main>`;window.scrollTo(0,0);storiesLaden()}
 function startSuche(t){t=(t||'').trim();if(!t)return;const p=P.find(x=>!x.unwichtig&&x.name.toLowerCase()===t.toLowerCase());
 if(p&&!(STATUS.begriffe||[]).some(b=>b.toLowerCase()===t.toLowerCase())){location.hash='#/p/'+p.id;return}
 if(!(STATUS.begriffe||[]).length){suchText=t;location.hash='#/ordner';return}
@@ -603,11 +638,17 @@ function menuLoeschen(id){menuZu();loeschen([id],ids=>ausAnsichtNehmen(ids))}
 
 // ================= Swipen =================
 let swList=[],swPos=0,swVerlauf=[];
-async function zeigeSwipe(){nav(3);leiste(null);ansichtNeu=zeigeSwipe;await laden();const j=await api('/api/ohne?swipe=1');swList=j.bilder;swPos=0;swVerlauf=[];
-$('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ ja · ← weiter · ↑ unwichtig</span><button class="rot" onclick="swLoeschen()">🗑 Löschen</button></div><div class="stapel" id="stapel"></div><div id="vsk"></div>
+let swAlle=[],swFilter=lsGet('swFilter','alle');
+const SWF=[['alle','Alle'],['sicher','⭐ Sehr sicher'],['vor','⭐ Mit Vorschlag'],['zaehne','🦷 Zähne'],['ohne','Ohne Vorschlag']];
+function swPasst(b,f){const s=b.vorschlag&&vorP(b)?b.vorschlag.sim:0;return f==='sicher'?s>=0.85:f==='vor'?s>0:f==='zaehne'?!!b.z:f==='ohne'?!s:true}
+function swFiltern(f){swFilter=f;lsSet('swFilter',f);swList=swAlle.filter(b=>swPasst(b,f));swPos=0;swVerlauf=[];swChips();swRender()}
+function swChips(){const e=$('#swchips');if(e)e.innerHTML=SWF.map(([k,n])=>`<span class="chip ${swFilter===k?'an':''}" onclick="swFiltern('${k}')">${n} <b>${fmt(swAlle.filter(b=>swPasst(b,k)).length)}</b></span>`).join('')}
+async function zeigeSwipe(){nav(3);leiste(null);ansichtNeu=zeigeSwipe;await laden();const j=await api('/api/ohne?swipe=1');swAlle=j.bilder;
+if(!swAlle.some(b=>swPasst(b,swFilter)))swFilter='alle';swList=swAlle.filter(b=>swPasst(b,swFilter));swPos=0;swVerlauf=[];
+$('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ ja · ← weiter · ↑ unwichtig</span><button class="rot" onclick="swLoeschen()">🗑 Löschen</button></div><div class="swchips" id="swchips"></div><div class="stapel" id="stapel"></div><div id="vsk"></div>
 <div class="knoepfe"><button class="rund klein" onclick="swRueck()" title="Rückgängig">↶</button><button class="rund" onclick="swAktion('weiter')" title="Weiter">✕</button>
 <button class="rund gross" onclick="swAktion('zu')" title="Zuordnen">★</button><button class="rund" onclick="swAktion('unw')" title="Unwichtig">💤</button><button class="rund klein" onclick="swGross()" title="Groß ansehen">⤢</button></div></div>`;
-swRender()}
+swChips();swRender()}
 function swRender(){const st=$('#stapel');if(!st)return;$('#swn').textContent=swList.length?`noch ${fmt(Math.max(0,swList.length-swPos))}`:'';
 if(swPos>=swList.length){$('#vsk').innerHTML='';st.innerHTML=`<div class="leer">${swList.length?'Durch! Alle Bilder angesehen.<br><br><button onclick="zeigeSwipe()">Nochmal von vorn</button>':'Keine unsortierten Bilder. 🎉'}</div>`;return}
 const b=swList[swPos],n=swList[swPos+1],v=vorP(b);
@@ -640,6 +681,48 @@ if(v.a==='nein'){await api('/api/ablehnen_zurueck',{bild:v.id,person:v.vs.person
 if(v.a!=='weiter'&&v.a!=='nein'&&v.ziel)await api('/api/entfernen',{person:v.ziel,bilder:[v.id]});
 swPos=Math.max(0,swPos-1);if(!swList[swPos]||swList[swPos].id!==v.id){swList.splice(swPos,0,v.obj||{id:v.id})}toast('↶ Rückgängig');swRender()}
 function swGross(){const b=swList[swPos];if(!b)return;aktuell=[b];lbModus='swipe';lbAuf(0)}
+
+// ================= Stories / Highlights =================
+let STO=[],stI=0,stK=0,stTimer=null,stStart=0,stRest=0,stPause=false,stEbene=0,stFavSet={};const ST_DAUER=4800;
+function stGesehen(){try{return JSON.parse(localStorage.getItem('stGesehen')||'{}')}catch(e){return{}}}
+async function storiesLaden(){let j;try{j=await api('/api/stories')}catch(e){return}STO=j.stories||[];const e=$('#stories');if(!e)return;
+if(!STO.length){e.style.display='none';return}const g=stGesehen(),heute=new Date().toDateString();
+e.innerHTML=STO.map((s,i)=>`<div class="sty ${g[s.id]===heute?'':'neu'}" onclick="stAuf(${i})"><img loading="lazy" src="/thumb/${s.cover}"><div class="sg"></div><b>${esc(s.titel)}</b><small>${esc(s.unter)}</small></div>`).join('')}
+function stAuf(i){stI=i;stK=0;$('#sty').style.display='flex';$('#sty').classList.remove('pause');stPause=false;$('#stP').textContent='❚❚';stZeig()}
+function stZu(){clearTimeout(stTimer);$('#sty').style.display='none';['#stA','#stB'].forEach(k=>$(k).classList.remove('an'));if(location.hash===''||location.hash==='#/')storiesLaden()}
+function stMerken(){const g=stGesehen();g[STO[stI].id]=new Date().toDateString();try{localStorage.setItem('stGesehen',JSON.stringify(g))}catch(e){}}
+function stZeig(){const s=STO[stI];if(!s){stZu();return}const id=s.bilder[stK];stMerken();
+$('#stT').textContent=s.titel;$('#stU').textContent=s.unter+' · '+(stK+1)+' / '+s.bilder.length;$('#stO').style.display=s.ordner?'':'none';
+$('#stBal').innerHTML=s.bilder.map((_,k)=>`<i><b style="width:${k<stK?100:0}%"></b></i>`).join('');
+stEbene=1-stEbene;const neu=$(stEbene?'#stB':'#stA'),alt=$(stEbene?'#stA':'#stB');
+const im=neu.querySelector('img');const url='/bild/'+id;
+const ox=[20,50,80][Math.floor(Math.random()*3)]+'%',oy=[25,45,70][Math.floor(Math.random()*3)]+'%';
+im.style.setProperty('--ox',ox);im.style.setProperty('--oy',oy);im.style.setProperty('--tx',(Math.random()*30-15)+'px');im.style.setProperty('--ty',(Math.random()*30-15)+'px');
+let einmal=false;const fertig=()=>{if(einmal)return;einmal=true;neu.querySelector('.bg').style.backgroundImage=`url(${url})`;im.style.animation='none';void im.offsetWidth;im.style.animation='';neu.classList.add('an');alt.classList.remove('an');stLauf(ST_DAUER)};
+im.onload=fertig;im.onerror=()=>{stWeiter(1)};im.src=url;if(im.complete&&im.naturalWidth)fertig();
+const n=s.bilder[stK+1]||(STO[stI+1]&&STO[stI+1].bilder[0]);if(n)new Image().src='/bild/'+n;
+api('/api/favorit?id='+id).then(r=>{if(STO[stI]&&STO[stI].bilder[stK]===id){$('#stF').textContent=r.an?'♥':'♡';$('#stF').style.color=r.an?'#ff6b8a':''}}).catch(()=>{})}
+function stLauf(ms){clearTimeout(stTimer);stRest=ms;stStart=Date.now();const b=$('#stBal').children[stK];if(b){const x=b.firstChild;x.style.transition='none';x.style.width=((1-ms/ST_DAUER)*100)+'%';void x.offsetWidth;x.style.transition=`width ${ms}ms linear`;x.style.width='100%'}
+if(!stPause)stTimer=setTimeout(()=>stWeiter(1),ms)}
+function stWeiter(d){clearTimeout(stTimer);const s=STO[stI];if(!s)return stZu();stK+=d;
+if(stK>=s.bilder.length){if(stI+1<STO.length){stI++;stK=0}else return stZu()}
+else if(stK<0){if(stI>0){stI--;stK=0}else stK=0}stZeig()}
+function stTon(){stPause=!stPause;$('#sty').classList.toggle('pause',stPause);$('#stP').textContent=stPause?'▶':'❚❚';const b=$('#stBal').children[stK];
+if(stPause){clearTimeout(stTimer);stRest=Math.max(0,stRest-(Date.now()-stStart));if(b){const x=b.firstChild;const w=getComputedStyle(x).width;x.style.transition='none';x.style.width=w}}else stLauf(stRest||ST_DAUER)}
+function stOrdner(){const s=STO[stI];if(!s||!s.ordner)return;stZu();location.hash='#/p/'+s.ordner}
+function stAnsehen(){const s=STO[stI];if(!s)return;const k=stK;if(!stPause)stTon();aktuell=s.bilder.map(id=>({id}));lbModus='story';lbAuf(k)}
+async function stFav(){const s=STO[stI];if(!s)return;const id=s.bilder[stK],an=$('#stF').textContent!=='♥';await api('/api/favorit',{bild:id,an});$('#stF').textContent=an?'♥':'♡';$('#stF').style.color=an?'#ff6b8a':'';toast(an?'♥ Zu Favoriten hinzugefügt':'Aus Favoriten entfernt')}
+(()=>{const e=$('#sty');let x0=0,y0=0,t0=0,lang=null,warPause=false;
+e.addEventListener('touchstart',ev=>{if(ev.target.closest('button'))return;const t=ev.touches[0];x0=t.clientX;y0=t.clientY;t0=Date.now();warPause=stPause;
+lang=setTimeout(()=>{lang='an';if(!stPause)stTon()},280)},{passive:true});
+e.addEventListener('touchend',ev=>{if(ev.target.closest('button'))return;const t=ev.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;const warLang=lang==='an';clearTimeout(lang);lang=null;
+if(dy>90&&Math.abs(dx)<80){stZu();return}
+if(Math.abs(dx)>70&&Math.abs(dy)<80){if(warLang&&!warPause)stTon();if(dx<0){if(stI+1<STO.length){stI++;stK=0;stZeig()}else stZu()}else if(stI>0){stI--;stK=0;stZeig()}return}
+if(warLang){if(!warPause)stTon();return}
+if(x0<innerWidth/3)stWeiter(-1);else stWeiter(1)},{passive:true});
+e.addEventListener('click',ev=>{if(ev.target.closest('button')||('ontouchstart' in window))return;if(ev.clientX<innerWidth/3)stWeiter(-1);else stWeiter(1)});
+document.addEventListener('keydown',ev=>{if($('#sty').style.display!=='flex'||$('#lb').style.display==='flex')return;if(ev.key==='ArrowRight')stWeiter(1);else if(ev.key==='ArrowLeft')stWeiter(-1);else if(ev.key==='Escape')stZu();else if(ev.key===' ')stTon()});
+})();
 
 // ================= Mehr / Einrichten =================
 let einstTimer=null;
@@ -798,10 +881,10 @@ const st=$('#startsync');if(st)st.textContent=(y.laeuft?'⟳ ':'')+y.text;
 if(!y.laeuft){clearInterval(syncTimer);if(!still||y.ok)toast(y.text.split('.')[0]);if(y.ok&&!gesperrt){await laden();const h=location.hash||'#/';if(h==='#/'||h==='#/ordner'||h==='#/ohne'||h==='#/einst')route()}}},800)}
 
 // ================= Navigation =================
-function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();infoZu();menuZu();$('#pk').style.display='none';clearInterval(schTimer);clearInterval(neuTimer);auswahl=false;auswahlLeisteHtml='';
+function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();infoZu();menuZu();if($('#sty').style.display==='flex')stZu();$('#pk').style.display='none';clearInterval(schTimer);clearInterval(neuTimer);auswahl=false;auswahlLeisteHtml='';
 if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/ordner')zeigeOrdner();else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();
 else if(h==='#/benennen')zeigeBenennen();else if(h==='#/neu')zeigeNeu();else if(h==='#/galerie')zeigeGalerie();else if(h==='#/favoriten')zeigeFavoriten();else if(h==='#/papierkorb')zeigePapierkorb();else if(m=h.match(/^#\/aehnlich\/(\d+)\/(\w*)/))zeigeAehnlich(+m[1],m[2]);else if(h==='#/suche')zeigeSuche();else zeigeStart()}
-function zurueck(){if(gesperrt)return 'zu';if($('#menu').style.display==='flex'){menuZu();return true}if($('#info').style.display==='flex'){infoZu();return true}if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
+function zurueck(){if(gesperrt)return 'zu';if($('#lb').style.display==='flex'&&lbModus==='story'){lbZu();return true}if($('#sty').style.display==='flex'){stZu();return true}if($('#menu').style.display==='flex'){menuZu();return true}if($('#info').style.display==='flex'){infoZu();return true}if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
 if(location.hash&&location.hash!=='#/'){history.back();return true}return false}
 function beiRueckkehr(){if(gesperrt)return;if(location.hash==='#/einst')zeigeEinst()}
 window.addEventListener('hashchange',route);
@@ -824,7 +907,7 @@ else if(k==='='){
 else{if(rOp!==null&&!rNeu){rAkku=rRechne(rAkku,rZahl(rAnz),rOp);rAnz=rText(rAkku)}else rAkku=rZahl(rAnz);rOp=k;rNeu=true}
 rZeig()}
 function rReset(){rAnz='0';rAkku=null;rOp=null;rNeu=true;$('#cv').textContent='';rZeig()}
-function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();infoZu();menuZu();$('#pk').style.display='none';rReset()}
+function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';try{stZu()}catch(e){}lbZu();infoZu();menuZu();$('#pk').style.display='none';rReset()}
 function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}else route();syncStart({still:true})}
 async function start(){try{const s=await status();if(!s.bilder&&(!location.hash||location.hash==='#/'))location.hash='#/einst';else route()}catch(e){route()}}
 document.body.classList.add('gesperrt');navZeichnen();rZeig();
