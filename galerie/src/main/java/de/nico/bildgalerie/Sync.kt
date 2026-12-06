@@ -10,7 +10,7 @@ import java.util.zip.GZIPInputStream
  * Bei Widersprüchen gewinnt die neuere Änderung. Dazu kommen die Vorschläge des PCs
  * ("dieses Bild passt vermutlich zu Ordner X").
  * Der PC erfährt außerdem, welche Bilder am Handy im Papierkorb liegen (er schlägt sie dann nicht mehr vor,
- * löscht aber nichts).
+ * löscht aber nichts). Neue Fotos aus der Galerie (Bereich „Neu“) werden vorher an den PC übertragen.
  */
 object Sync {
     @Volatile var laeuft = false
@@ -122,12 +122,15 @@ object Sync {
                 if (rc != 200) { text = "PC antwortet nicht richtig (Fehler $rc). Läuft die neueste Version des PC-Programms?"; return }
                 zusatz += " PC berechnet jetzt die Merkmale im Hintergrund (einmalig mehrere Stunden) – Fortschritt unter Einrichten."
             }
+            // Neue Fotos aus der Galerie zuerst an den PC, damit sie dessen Nummern tragen
+            try { Neu.uebertragen(ctx, base, prefs.code) { text = it } } catch (_: Exception) {}
             text = "Gleiche mit dem PC ab …"
             Papierkorb.aufraeumen(ctx)
             val tReq = Store.jetzt()
             val raus = store.syncAusgang(prefs.seitLokal)
                 .put("seit", prefs.seitPc).put("max_bild", store.maxBild())
                 .put("papierkorb", store.papierkorbIds())
+            Neu.lokaleWeg(raus)
             val gesendet = raus.getJSONArray("personen").length() + raus.getJSONArray("zuord").length()
             val (rc, t) = post("$base/api/sync2", prefs.code, raus.toString())
             if (rc == 403) { text = "Falscher Code. Bitte den Code aus dem schwarzen Fenster am PC eingeben."; return }
@@ -145,6 +148,7 @@ object Sync {
             val vs = antwort.optJSONArray("vorschlaege")?.length() ?: 0
             text = "Synchronisiert ✓  $gesendet Änderungen gesendet, $empfangen übernommen. $vs Vorschläge.$zusatz"
             zuletztOk = true
+            if (store.neuZuPruefen().isNotEmpty()) Neu.start(ctx)
         } catch (e: Exception) {
             text = "PC nicht erreichbar (${e.javaClass.simpleName}). Läuft das PC-Programm, gleiches WLAN?"
         } finally {
