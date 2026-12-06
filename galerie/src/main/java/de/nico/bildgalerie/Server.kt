@@ -22,7 +22,7 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
     private val gthumbs = File(ctx.cacheDir, "gthumbs")
 
     init {
-        Thread { store.zusatzBereit(); Papierkorb.aufraeumen(ctx) }.start()
+        Thread { store.zusatzBereit(); HandySicherung.init(ctx); Papierkorb.aufraeumen(ctx) }.start()
     }
 
     private fun json(o: Any, status: Response.Status = Response.Status.OK): Response =
@@ -147,6 +147,8 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                     .put("fertig", Importer.fertig).put("gesamt", Importer.gesamt))
                 .put("sync", JSONObject().put("laeuft", Sync.laeuft).put("text", Sync.text)
                     .put("fertig", Sync.fertig).put("gesamt", Sync.gesamt).put("ok", Sync.zuletztOk))
+                .put("handy", JSONObject().put("laeuft", HandySicherung.laeuft).put("text", HandySicherung.text)
+                    .put("zuletzt", HandySicherung.zuletzt(ctx)).put("erlaubt", HandySicherung.erlaubt(ctx)))
                 .put("merkmale", JSONObject().put("version", prefs.merkmaleVersion).put("anzahl", store.anzahlMerkmale()))
                 .put("schaerfe", JSONObject().put("laeuft", Schaerfe.laeuft).put("fertig", Schaerfe.fertig)
                     .put("gesamt", Schaerfe.gesamt).put("fehlt", store.anzahlOhneSchaerfe()))
@@ -171,7 +173,14 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             "/api/sync" -> {
                 Sync.start(ctx, d.optBoolean("rest", false), d.optBoolean("still", false), d.optBoolean("kategorien", false),
                     d.optBoolean("merkmale", false), d.optBoolean("explizit", false))
+                // Danach die Handy-Einstellungen am PC sichern (höchstens alle 10 Minuten)
+                HandySicherung.nachSync(ctx)
                 JSONObject().put("ok", true)
+            }
+            "/api/handy_sicherung" -> HandySicherung.infoVomPc(ctx)
+            "/api/handy_sichern" -> { HandySicherung.jetztStart(ctx); JSONObject().put("ok", true) }
+            "/api/handy_wiederherstellen" -> {
+                HandySicherung.wiederherstellenStart(ctx, d.optString("datei", "")); JSONObject().put("ok", true)
             }
             "/api/info" -> {
                 val id = param("id")!!.toLong()
