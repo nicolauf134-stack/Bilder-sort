@@ -182,6 +182,7 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             "/api/handy_wiederherstellen" -> {
                 HandySicherung.wiederherstellenStart(ctx, d.optString("datei", "")); JSONObject().put("ok", true)
             }
+            "/api/stories" -> JSONObject().put("stories", Stories.liste(store))
             "/api/info" -> {
                 val id = param("id")!!.toLong()
                 val det = store.details(id)
