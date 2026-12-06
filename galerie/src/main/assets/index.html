@@ -212,14 +212,27 @@ nav a .pk{position:absolute;top:7px;left:calc(50% + 6px);background:var(--red);c
 #calc button.null{grid-column:span 2;aspect-ratio:auto;border-radius:44px;text-align:left;padding-left:32px}
 #calc button:active{filter:brightness(1.35)}
 body.gesperrt nav,body.gesperrt .leiste{display:none}
+/* Zoom, Menü, Details */
+#lb{touch-action:none}
+#lbimg{transform-origin:center center;will-change:transform;user-select:none;-webkit-user-select:none}
+#menu .box{padding:0 8px 20px;max-height:86%;overflow-y:auto}
+.mz{display:flex;align-items:center;gap:14px;padding:12px;border-radius:12px;cursor:pointer;font-size:15.5px}
+.mz:active{background:var(--panel2)}
+.mz svg{width:21px;height:21px;color:var(--muted);flex:none}
+.mz small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.mz.rot,.mz.rot svg{color:var(--red)}
+.dt{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:13.5px;margin:4px 2px 10px}
+.dt span{color:var(--muted)}
+.dt b{font-weight:500;word-break:break-word}
+.ph .vg{position:absolute;inset:0;pointer-events:none}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
 <div class="leiste" id="leiste"></div>
 <div id="lb"><img id="lbimg">
-<div class="oben" id="lbo"><button id="lbaeh" onclick="lbAehnlich()">≈ Ähnliche</button><button id="lbinf" onclick="infoAuf(lbId())">ℹ Infos</button><button class="x" onclick="lbZu()">✕</button></div>
+<div class="oben" id="lbo"><button id="lbaeh" onclick="lbAehnlich()">≈ Ähnliche</button><button id="lbfav" onclick="lbFavorit()" style="width:44px;padding:10px 0">♡</button><button id="lbmenu" onclick="menuAuf(lbId())" style="width:44px;padding:10px 0;font-size:20px;line-height:1">⋮</button><button class="x" onclick="lbZu()">✕</button></div>
 <div class="cap" id="lbcap"></div>
-<div class="unten"><button class="rot" id="lbdel" onclick="lbLoeschen()">🗑 Löschen</button><button class="prim" id="lbzu" onclick="lbZuordnen()">Zuordnen …</button><button id="lbwh" onclick="lbWiederher()">↺ Wiederherstellen</button></div></div>
+<div class="unten"><button class="rot" id="lbdel" onclick="lbLoeschen()">🗑 Löschen</button><button class="prim" id="lbzu" onclick="lbZuordnen()">Zuordnen …</button><button id="lbja" onclick="lbJa()" style="background:var(--green);color:#062b1b;font-weight:600"></button><button id="lbwh" onclick="lbWiederher()">↺ Wiederherstellen</button></div></div>
 <div id="pk" class="sheet" onclick="if(event.target.id==='pk')pkZu()"><div class="box">
 <div class="griff"></div>
 <div class="kopfz"><img id="pkimg"><div><div class="t" id="pkt">Zuordnen</div><div class="hinweis" style="margin:0" id="pkh">Ordner suchen und antippen</div></div></div>
@@ -227,6 +240,7 @@ body.gesperrt nav,body.gesperrt .leiste{display:none}
 <div class="pkl" id="pkl"></div></div></div>
 <div id="toast"></div>
 <div id="info" class="sheet" onclick="if(event.target.id==='info')infoZu()"><div class="box" id="infobox"></div></div>
+<div id="menu" class="sheet" onclick="if(event.target.id==='menu')menuZu()"><div class="box" id="menubox"></div></div>
 <div id="calc"><div class="verlauf" id="cv"></div><div class="anz" id="ca">0</div><div class="tasten">
 <button class="f" onclick="rT('C')" id="cc">AC</button><button class="f" onclick="rT('±')">±</button><button class="f" onclick="rT('%')">%</button><button class="o" onclick="rT('÷')">÷</button>
 <button onclick="rT('7')">7</button><button onclick="rT('8')">8</button><button onclick="rT('9')">9</button><button class="o" onclick="rT('×')">×</button>
@@ -255,6 +269,11 @@ auge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2
 schlaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a8 8 0 1 1-9-9 6 6 0 0 0 9 9z"/></svg>',
 pfeil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 zurueck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>',
+info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+herz:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-9-9a4.9 4.9 0 0 1 9-3.6A4.9 4.9 0 0 1 21 11c-2 4.6-9 9-9 9z"/></svg>',
+bild:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+aehnl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9c2-2 4-2 6 0s4 2 6 0 3-1.5 4-1M4 15c2-2 4-2 6 0s4 2 6 0 3-1.5 4-1"/></svg>',
+plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
 haken:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>'
 };
 let toastFn=null;
@@ -294,7 +313,9 @@ $('#app').innerHTML=kopfzeile('Galerie','',false,`<button class="icon" onclick="
 <div class="kacheln">
 <div class="kachel" onclick="location.hash='#/ordner'"><div class="ic b">${I.ordner}</div><div class="z">${fmt(ordner.length)}</div><div class="l">Ordner</div></div>
 <div class="kachel" onclick="location.hash='#/ohne'"><div class="ic a">${I.bilder}</div><div class="z">${fmt(s.ohne)}</div><div class="l">Unsortiert</div></div>
+<div class="kachel" onclick="location.hash='#/neu'"><div class="ic g">${I.plus}</div><div class="z">${fmt(s.neu)}</div><div class="l">Neu · aus der Galerie</div></div>
 <div class="kachel" onclick="location.hash='#/swipe'"><div class="ic v">${I.stern}</div><div class="z">${fmt(s.vorschlaege)}</div><div class="l">⭐ Vorschläge zum Swipen</div></div>
+<div class="kachel" onclick="location.hash='#/favoriten'"><div class="ic r" style="color:#ff6b8a">${I.herz}</div><div class="z">${fmt(s.favoriten)}</div><div class="l">♥ Favoriten</div></div>
 <div class="kachel" onclick="location.hash='#/papierkorb'"><div class="ic r">${I.muell}</div><div class="z">${fmt(s.papierkorb)}</div><div class="l">Papierkorb</div></div>
 </div>
 <h2>Suchen</h2>
@@ -302,6 +323,7 @@ $('#app').innerHTML=kopfzeile('Galerie','',false,`<button class="icon" onclick="
 ${begr.length?`<div class="chips zeile">${begr.map(t=>`<span class="chip" onclick="startSuche('${esc(t).replace(/'/g,'')}')">${esc(t)}</span>`).join('')}</div>`:'<div class="hinweis" style="margin-top:8px">Die Suche nach Merkmalen (Brille, Strand, Zahnspange …) gibt es, sobald der PC die Merkmale berechnet hat: <a href="#/einst">Mehr → Merkmale</a>.</div>'}
 <h2>Schnellzugriff</h2>
 <div class="liste">
+<div class="zeile2" onclick="location.hash='#/galerie'"><div class="ic g">${I.plus}</div><div class="t"><b>Fotos aus der Galerie hinzufügen</b><span>Werden in der Galerie versteckt, der PC schlägt passende Ordner vor</span></div><span class="pf">›</span></div>
 <div class="zeile2" onclick="location.hash='#/swipe'"><div class="ic v">${I.swipe}</div><div class="t"><b>Swipen & zuordnen</b><span>${fmt(s.ohne)} unsortiert · ${fmt(s.vorschlaege)} mit ⭐ Vorschlag</span></div><span class="pf">›</span></div>
 <div class="zeile2" onclick="lsSet('ohneSort','scharf');location.hash='#/ohne'"><div class="ic g">${I.scharf}</div><div class="t"><b>Unsortierte nach Schärfe</b><span>Scharfe zuerst – Unscharfe schnell finden und löschen</span></div><span class="pf">›</span></div>
 ${unben?`<div class="zeile2" onclick="location.hash='#/benennen'"><div class="ic a">${I.stift}</div><div class="t"><b>Ordner benennen</b><span>${unben} Ordner noch ohne Namen</span></div><span class="pf">›</span></div>`:''}
@@ -335,20 +357,25 @@ el.innerHTML='<div class="grid">'+L.map(p=>`<div class="card ${p.unwichtig?'unw'
 let aktuell=[],auswahl=false,aktPid=null;
 async function zeigePerson(id){nav(2);aktPid=id;auswahl=false;leiste(null);ansichtNeu=()=>zeigePerson(id);if(!PM[id])await laden();const p=PM[id];if(!p){location.replace('#/ordner');return}
 const j=await api('/api/person?id='+id);aktuell=j.bilder;lbModus='person';
+auswahlLeisteHtml=`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('pfeil','Verschieben','verschiebenWaehlen()')}${knopf('zurueck',p.unwichtig?'Zurück':'Entfernen','entfernen()')}${knopf('muell','Löschen','personLoeschen()','rot')}`;
 $('#app').innerHTML=kopfzeile(esc(p.name),fmt(j.bilder.length)+' Bilder',true)+`<main>
 <div class="kopf"><img class="face" src="${cover(p)}"><input id="pn" value="${esc(p.name)}" onkeydown="if(event.key==='Enter'){this.blur()}" onchange="umbenennen(${id})"></div>
 <div class="reihe"><button onclick="zusammenWaehlen(${id})">⇄ Zusammenführen</button><button id="selb" onclick="auswahlUmschalten()">☐ Auswählen</button></div>
-${p.unwichtig?'<div class="hinweis">Bilder, die du beim Swipen als unwichtig markiert hast. Auswählen → „Zurück“ legt sie wieder zu „Unsortiert“.</div>':''}
-<div class="photos" id="photos">`+j.bilder.map(b=>`<div class="ph" data-id="${b.id}" onclick="phTipp(this)"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')+`</div>${j.bilder.length?'':'<div class="leer">Keine Bilder in diesem Ordner.</div>'}
+${p.unwichtig?'<div class="hinweis">Bilder, die du beim Swipen als unwichtig markiert hast. Auswählen → „Zurück“ legt sie wieder zu „Unsortiert“.</div>':''}<div class="hinweis">Antippen = ansehen (⋮ für mehr) · lange drücken = auswählen</div>
+<div class="photos" id="photos">`+j.bilder.map(b=>`<div class="ph" data-id="${b.id}" onclick="phKlick(this)"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')+`</div>${j.bilder.length?'':'<div class="leer">Keine Bilder in diesem Ordner.</div>'}
 <div style="margin-top:26px"><button class="rot voll" onclick="ordnerLoeschen(${id})">🗑 Ordner löschen</button><div class="hinweis" style="text-align:center;margin-top:8px">Löscht nur den Ordner – die Bilder bleiben erhalten.</div></div></main>`;window.scrollTo(0,0)}
-function phTipp(el){if(auswahl||el.parentElement.classList.contains('sel-an')){el.classList.toggle('sel');selInfo()}else lbAufId(+el.dataset.id)}
+let auswahlLeisteHtml='',lpT=null,lpAus=false;
+function phKlick(el){if(lpAus){lpAus=false;return}if(auswahl){el.classList.toggle('sel');selInfo();return}lbAufId(+el.dataset.id)}
+function auswahlSetzen(an){auswahl=an&&!!auswahlLeisteHtml;const ph=$('#photos');if(ph)ph.classList.toggle('sel-an',auswahl);const b=$('#selb');if(b)b.textContent=auswahl?'✓ Fertig':'☐ Auswählen';
+if(!auswahl){document.querySelectorAll('#photos .ph.sel').forEach(e=>e.classList.remove('sel'));leiste(null)}else leiste(auswahlLeisteHtml);selInfo()}
+function auswahlStart(){if(!auswahl)auswahlSetzen(true)}
+function auswahlUmschalten(){auswahlSetzen(!auswahl)}
+document.addEventListener('touchstart',e=>{const el=e.target.closest&&e.target.closest('#photos .ph');if(!el||!auswahlLeisteHtml)return;lpAus=false;clearTimeout(lpT);
+lpT=setTimeout(()=>{lpAus=true;auswahlStart();el.classList.add('sel');selInfo();if(navigator.vibrate)try{navigator.vibrate(15)}catch(x){}},450)},{passive:true});
+['touchmove','touchend','touchcancel'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lpT),{passive:true}));
 function gewaehlt(){return [...document.querySelectorAll('.ph.sel')].map(e=>+e.dataset.id)}
 function selInfo(){const n=gewaehlt().length;const i=$('#selinfo');if(i)i.textContent=n+' ausgewählt'}
 function knopf(ic,t,fn,kl){return `<button class="${kl||''}" onclick="${fn}">${I[ic]||''}${t}</button>`}
-function auswahlUmschalten(){auswahl=!auswahl;$('#photos').classList.toggle('sel-an',auswahl);$('#selb').textContent=auswahl?'✓ Fertig':'☐ Auswählen';
-if(!auswahl){document.querySelectorAll('.ph.sel').forEach(e=>e.classList.remove('sel'));leiste(null);return}
-const unw=PM[aktPid]&&PM[aktPid].unwichtig;
-leiste(`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('pfeil','Verschieben','verschiebenWaehlen()')}${knopf('zurueck',unw?'Zurück':'Entfernen','entfernen()')}${knopf('muell','Löschen','personLoeschen()','rot')}`)}
 async function umbenennen(id){const n=$('#pn').value.trim();if(!n||n===PM[id].name)return;const j=await api('/api/umbenennen',{id,name:n});toast('Umbenannt in „'+j.name+'“');await laden()}
 function zusammenWaehlen(id){picker({titel:'Zusammenführen',hinweis:`Alle Bilder von „${PM[id].name}“ in diesen Ordner:`,bild:cover(PM[id]),ausser:id,keineNeue:true},async z=>{if(!confirm(`„${PM[id].name}“ mit „${PM[z].name}“ zusammenführen?`))return;await api('/api/zusammen',{von:id,nach:z});toast('Zusammengeführt');await laden();location.replace('#/p/'+z)})}
 function verschiebenWaehlen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}
@@ -365,18 +392,21 @@ const j=await api('/api/loeschen',{bilder:ids});
 if(j.fehler_anzahl)toast(`${j.anzahl} gelöscht, ${j.fehler_anzahl} nicht möglich (Speicherzugriff erlaubt?)`);
 else toast(`${j.anzahl===1?'1 Bild':j.anzahl+' Bilder'} im Papierkorb`,'Rückgängig',async()=>{await api('/api/wiederherstellen',{bilder:ids});toast('Wiederhergestellt');status();ansichtNeu()});
 status();fertig&&fertig(ids)}
+function ausAnsichtNehmen(ids){const offen=$('#lb').style.display==='flex',pos=lbI,modus=lbModus;entferneAusAnsicht(ids);if(!offen)return;
+if(modus==='swipe'||!aktuell.length){lbZu();return}lbI=Math.min(pos,aktuell.length-1);lbZeig()}
 function entferneAusAnsicht(ids){
+if(lbModus==='neu'){neuAlle=neuAlle.filter(x=>!ids.includes(x.id));renderNeu();return}
 if(lbModus==='ohne'){ohneAlle=ohneAlle.filter(x=>!ids.includes(x.id));renderOhne();return}
 if(lbModus==='swipe'){swList=swList.filter(x=>!ids.includes(x.id));if(swPos>swList.length)swPos=swList.length;swRender();return}
 aktuell=aktuell.filter(x=>!ids.includes(x.id));ids.forEach(i=>document.querySelectorAll(`.ph[data-id="${i}"]`).forEach(e=>e.remove()))}
-async function zeigePapierkorb(){nav(5);auswahl=true;lbModus='papierkorb';ansichtNeu=zeigePapierkorb;const j=await api('/api/papierkorb');aktuell=j.bilder;status();
+async function zeigePapierkorb(){nav(5);auswahl=false;lbModus='papierkorb';ansichtNeu=zeigePapierkorb;const j=await api('/api/papierkorb');aktuell=j.bilder;status();
 $('#app').innerHTML=kopfzeile('Papierkorb',fmt(j.bilder.length)+' Bilder',true)+`<main>
-<div class="hinweis">Gelöschte Bilder liegen hier <b>${j.tage} Tage</b> und werden danach endgültig vom Handy gelöscht. Am PC bleiben sie immer erhalten. Antippen zum Auswählen, dann unten „Ansehen“, „Zurück“ (wiederherstellen) oder „Endgültig“.</div>
-${j.bilder.length?`<div class="reihe"><button onclick="pkAlle()">Alle auswählen</button><button class="rot" onclick="pkLeeren()">Papierkorb leeren</button></div>`:''}
-<div class="photos sel-an" id="photos">`+j.bilder.map(b=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/pthumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span><span class="lbl">noch ${b.rest} ${b.rest===1?'Tag':'Tage'}</span></div>`).join('')+`</div>
+<div class="hinweis">Gelöschte Bilder liegen hier <b>${j.tage} Tage</b> und werden danach endgültig vom Handy gelöscht. Am PC bleiben sie immer erhalten. Antippen = ansehen · lange drücken = auswählen, dann unten „Zurück“ (wiederherstellen) oder „Endgültig“.</div>
+${j.bilder.length?`<div class="reihe"><button id="selb" onclick="auswahlUmschalten()">☐ Auswählen</button><button onclick="pkAlle()">Alle</button><button class="rot" onclick="pkLeeren()">Leeren</button></div>`:''}
+<div class="photos" id="photos">`+j.bilder.map(b=>`<div class="ph" data-id="${b.id}" onclick="phKlick(this)"><img loading="lazy" src="/pthumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span><span class="lbl">noch ${b.rest} ${b.rest===1?'Tag':'Tage'}</span></div>`).join('')+`</div>
 ${j.bilder.length?'':'<div class="leer">Der Papierkorb ist leer.</div>'}</main>`;
-leiste(j.bilder.length?`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('auge','Ansehen','pkAnsehen()')}${knopf('zurueck','Zurück','pkWiederher()')}${knopf('muell','Endgültig','pkEndgueltig()','rot')}`:null);window.scrollTo(0,0)}
-function pkAlle(){const a=document.querySelectorAll('#photos .ph');const alle=[...a].every(e=>e.classList.contains('sel'));a.forEach(e=>e.classList.toggle('sel',!alle));selInfo()}
+auswahlLeisteHtml=j.bilder.length?`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('zurueck','Zurück','pkWiederher()')}${knopf('muell','Endgültig','pkEndgueltig()','rot')}`:'';leiste(null);window.scrollTo(0,0)}
+function pkAlle(){auswahlStart();const a=document.querySelectorAll('#photos .ph');const alle=[...a].every(e=>e.classList.contains('sel'));a.forEach(e=>e.classList.toggle('sel',!alle));selInfo()}
 function pkAnsehen(){const ids=gewaehlt();if(aktuell.length)lbAufId(ids.length?ids[0]:aktuell[0].id)}
 async function pkWiederher(ids){ids=ids||gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}const j=await api('/api/wiederherstellen',{bilder:ids});toast(j.anzahl+' wiederhergestellt');zeigePapierkorb()}
 async function pkEndgueltig(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}
@@ -386,7 +416,7 @@ async function pkLeeren(){if(!confirm(`Alle ${aktuell.length} Bilder im Papierko
 // ================= Unsortiert =================
 let ohneSeite=0;const PRO=150;let ohneAlle=[],ohneSort=lsGet('ohneSort','vor'),schTimer=null;
 const SORTEN=[['vor','⭐ Vorschläge'],['neu','Neueste'],['scharf','Schärfste'],['unscharf','Unschärfste']];
-async function zeigeOhne(){nav(4);auswahl=true;lbModus='ohne';ansichtNeu=zeigeOhne;ohneSort=lsGet('ohneSort','vor');await laden();const [j,s]=await Promise.all([api('/api/ohne'),status()]);ohneAlle=j.bilder;
+async function zeigeOhne(){nav(4);auswahl=false;lbModus='ohne';ansichtNeu=zeigeOhne;ohneSort=lsGet('ohneSort','vor');await laden();const [j,s]=await Promise.all([api('/api/ohne'),status()]);ohneAlle=j.bilder;
 ohneAlle.forEach((b,i)=>b.o=i);sortiereOhne();
 if(ohneSort.includes('scharf')&&s.schaerfe&&s.schaerfe.fehlt>0&&!s.schaerfe.laeuft){try{await api('/api/schaerfe',{})}catch(e){}}
 renderOhne();schaerfePoll()}
@@ -405,18 +435,75 @@ const nv=ohneAlle.filter(b=>vorP(b)).length;
 $('#app').innerHTML=kopfzeile('Unsortiert',fmt(ohneAlle.length)+' Bilder',false,`<button class="icon" onclick="location.hash='#/swipe'" title="Swipen">${I.swipe}</button>`)+`<main>
 <div class="chips" style="margin-top:0">${SORTEN.map(([k,n])=>`<span class="chip ${ohneSort===k?'an':''}" onclick="ohneSortieren('${k}')">${n}</span>`).join('')}</div>
 <div id="schband">${schaerfeBand()}</div>
-<div class="hinweis">Antippen zum Auswählen. ${nv?`⭐ ${fmt(nv)} Bilder haben einen Vorschlag – am schnellsten mit <a href="#/swipe">Swipen</a>.`:''} Die Zahl oben rechts ist die Schärfe (0–100).</div>
-<div class="reihe"><button onclick="ohneAlleWahl()">Alle auf dieser Seite</button></div>
-<div class="photos sel-an" id="photos">`+aktuell.map(b=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span>${schaerfeBadge(b)}${vorP(b)?`<span class="vn">⭐ ${esc(vorP(b).name)}</span>`:''}</div>`).join('')+`</div>
+<div class="hinweis">Antippen = ansehen (⋮ für mehr) · lange drücken = auswählen. ${nv?`⭐ ${fmt(nv)} Bilder haben einen Vorschlag – am schnellsten mit <a href="#/swipe">Swipen</a>.`:''} Die Zahl oben rechts ist die Schärfe (0–100).</div>
+<div class="reihe"><button id="selb" onclick="auswahlUmschalten()">${auswahl?'✓ Fertig':'☐ Auswählen'}</button><button onclick="ohneAlleWahl()">Alle auf dieser Seite</button></div>
+<div class="photos ${auswahl?'sel-an':''}" id="photos">`+aktuell.map(b=>`<div class="ph" data-id="${b.id}" onclick="phKlick(this)"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span>${schaerfeBadge(b)}${vorP(b)?`<span class="vn">⭐ ${esc(vorP(b).name)}</span>`:''}</div>`).join('')+`</div>
 <div class="reihe" style="margin-top:14px;justify-content:center;align-items:center">${ohneSeite>0?`<button onclick="ohneSeite--;renderOhne();scrollTo(0,0)">‹ Zurück</button>`:''}<span class="hinweis" style="margin:0;flex:none;text-align:center">Seite ${ohneSeite+1} / ${seiten}</span>${ohneSeite+1<seiten?`<button onclick="ohneSeite++;renderOhne();scrollTo(0,0)">Weiter ›</button>`:''}</div>
 ${ohneAlle.length?'':'<div class="leer">Alles sortiert! 🎉</div>'}</main>`;
-leiste(`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('auge','Ansehen','ohneAnsehen()')}${knopf('schlaf','Unwichtig','ohneUnwichtig()')}${knopf('muell','Löschen','ohneLoeschen()','rot')}${knopf('ordner','Zuordnen','ohneZuordnen()','prim')}`)}
-function ohneAlleWahl(){const a=document.querySelectorAll('#photos .ph');const alle=[...a].every(e=>e.classList.contains('sel'));a.forEach(e=>e.classList.toggle('sel',!alle));selInfo()}
+auswahlLeisteHtml=`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('schlaf','Unwichtig','ohneUnwichtig()')}${knopf('muell','Löschen','ohneLoeschen()','rot')}${knopf('ordner','Zuordnen','ohneZuordnen()','prim')}`;leiste(auswahl?auswahlLeisteHtml:null)}
+function ohneAlleWahl(){auswahlStart();const a=document.querySelectorAll('#photos .ph');const alle=[...a].every(e=>e.classList.contains('sel'));a.forEach(e=>e.classList.toggle('sel',!alle));selInfo()}
 function ohneAnsehen(){const ids=gewaehlt();if(aktuell.length)lbAufId(ids.length?ids[0]:aktuell[0].id)}
 async function ohneUnwichtig(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/unwichtig',{bilder:ids});toast(ids.length+' → Unwichtig');ohneWeg(ids)}
 function ohneLoeschen(){loeschen(gewaehlt(),ids=>ohneWeg(ids))}
 function ohneZuordnen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}const v=vorP(ohneAlle.find(b=>b.id===ids[0]));zuordnen(ids,()=>ohneWeg(ids),null,v&&v.id)}
 function ohneWeg(ids){ohneAlle=ohneAlle.filter(b=>!ids.includes(b.id));renderOhne()}
+
+// ================= Neu (Fotos aus der normalen Galerie) =================
+let neuAlle=[],neuJob={},neuTimer=null;
+async function zeigeNeu(){nav(1);auswahl=false;lbModus='neu';ansichtNeu=zeigeNeu;await laden();const j=await api('/api/neu');neuAlle=j.bilder;neuJob=j;renderNeu();neuPoll()}
+function neuBand(j){if(j.laeuft)return `<div class="band">⟳ ${esc(j.text||'Wird an den PC übertragen …')}</div>`;return j.text?`<div class="band">${esc(j.text)}</div>`:''}
+function renderNeu(){aktuell=neuAlle;lbModus='neu';const mitV=neuAlle.filter(b=>vorP(b)).length;
+auswahlLeisteHtml=`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('bilder','Unsortiert','neuNachOhne()')}${knopf('muell','Löschen','neuLoeschen()','rot')}${knopf('ordner','Zuordnen','neuZuordnen()','prim')}`;
+$('#app').innerHTML=kopfzeile('Neu',fmt(neuAlle.length)+' Bilder',true)+`<main>
+<button class="prim voll" onclick="location.hash='#/galerie'">＋ Fotos aus der Galerie hinzufügen</button>
+<div class="hinweis" style="margin-top:10px">Hinzugefügte Fotos werden aus der normalen Galerie entfernt und nur noch in der App gezeigt. Der PC prüft sofort, zu welchem Ordner sie passen (⭐). Antippen = ansehen · lange drücken = auswählen.</div>
+<div id="neuband">${neuBand(neuJob)}</div>
+${neuAlle.length?`<div class="reihe">${mitV?`<button onclick="neuAlleAnnehmen()">✓ Alle ${mitV} Vorschläge annehmen</button>`:''}<button id="selb" onclick="auswahlUmschalten()">${auswahl?'✓ Fertig':'☐ Auswählen'}</button>${neuJob.laeuft?'':'<button onclick="neuPruefen()">⟳ Neu prüfen</button>'}</div>`:''}
+<div class="photos ${auswahl?'sel-an':''}" id="photos">${neuAlle.map(b=>`<div class="ph" data-id="${b.id}" onclick="phKlick(this)"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span>${schaerfeBadge(b)}${vorP(b)?`<span class="vn">⭐ ${esc(vorP(b).name)}</span>`:''}</div>`).join('')}</div>
+${neuAlle.length?'':'<div class="leer">Noch keine neuen Fotos.<br>Oben „Fotos aus der Galerie hinzufügen“ antippen.</div>'}</main>`;
+leiste(auswahl?auswahlLeisteHtml:null)}
+function neuPoll(){clearInterval(neuTimer);if(!neuJob.laeuft)return;neuTimer=setInterval(async()=>{if(location.hash!=='#/neu'){clearInterval(neuTimer);return}let j;try{j=await api('/api/neu')}catch(e){clearInterval(neuTimer);return}
+neuJob=j;const b=$('#neuband');if(b)b.innerHTML=neuBand(j);if(!j.laeuft){clearInterval(neuTimer);neuAlle=j.bilder;await laden();if($('#lb').style.display!=='flex')renderNeu();status()}},2500)}
+function neuWeg(ids){neuAlle=neuAlle.filter(b=>!ids.includes(b.id));renderNeu();status()}
+function neuZuordnen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}const v=vorP(neuAlle.find(b=>b.id===ids[0]));zuordnen(ids,()=>neuWeg(ids),null,v&&v.id)}
+async function neuNachOhne(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/neu_unsortiert',{bilder:ids});toast(ids.length+' → Unsortiert');neuWeg(ids)}
+function neuLoeschen(){loeschen(gewaehlt(),ids=>neuWeg(ids))}
+async function neuAlleAnnehmen(){const L=neuAlle.filter(b=>vorP(b));if(!L.length)return;
+if(!confirm(`${L.length} Fotos jeweils ihrem ⭐ Vorschlag zuordnen?\n\nTipp: Vorher kurz durchsehen – Falsche kannst du danach im Ordner über ⋮ wieder verschieben.`))return;
+const je={};L.forEach(b=>{const p=vorP(b).id;(je[p]=je[p]||[]).push(b.id)});for(const p in je)await api('/api/hinzufuegen',{nach:+p,bilder:je[p]});
+toast(L.length+' Fotos zugeordnet');await laden();neuWeg(L.map(b=>b.id))}
+async function neuPruefen(){await api('/api/neu_pruefen',{});toast('⟳ Der PC prüft die neuen Fotos …');zeigeNeu()}
+
+// ================= Fotos aus der normalen Galerie wählen =================
+let galAlle=[],galAlbum='',galSeite=0,galWahl=new Set();const GPRO=120;
+async function zeigeGalerie(){nav(1);lbModus='galerie';ansichtNeu=zeigeGalerie;galWahl=new Set();galSeite=0;galAlbum='';
+$('#app').innerHTML=kopfzeile('Aus der Galerie hinzufügen','',true)+'<main><div class="leer">Lade Galerie …</div></main>';
+const j=await api('/api/galerie');galAlle=j.bilder;renderGalerie()}
+function renderGalerie(){const alben=[...new Set(galAlle.map(b=>b.a))],L=galAlbum?galAlle.filter(b=>b.a===galAlbum):galAlle,seiten=Math.max(1,Math.ceil(L.length/GPRO));if(galSeite>=seiten)galSeite=seiten-1;const S=L.slice(galSeite*GPRO,(galSeite+1)*GPRO);
+$('#app').innerHTML=kopfzeile('Aus der Galerie hinzufügen',fmt(L.length)+' Fotos',true)+`<main>
+<div class="hinweis">Antippen zum Auswählen. Die gewählten Fotos werden in die App übernommen und verschwinden aus der normalen Galerie.</div>
+<div class="chips zeile"><span class="chip ${galAlbum?'':'an'}" onclick="galAlbum='';galSeite=0;renderGalerie()">Alle</span>${alben.map(a=>`<span class="chip ${galAlbum===a?'an':''}" onclick="galAlbum=${esc(JSON.stringify(a))};galSeite=0;renderGalerie()">${esc(a)} <b>${galAlle.filter(b=>b.a===a).length}</b></span>`).join('')}</div>
+${S.length?'<div class="reihe"><button onclick="galSeiteAlle()">Alle auf dieser Seite</button></div>':''}
+<div class="photos sel-an" id="gphotos">${S.map(b=>`<div class="ph ${galWahl.has(b.m)?'sel':''}" data-m="${b.m}" onclick="galTipp(this)"><img loading="lazy" src="/gthumb/${b.m}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')}</div>
+${seiten>1?`<div class="reihe" style="margin-top:14px;justify-content:center;align-items:center">${galSeite>0?`<button onclick="galSeite--;renderGalerie();scrollTo(0,0)">‹ Zurück</button>`:''}<span class="hinweis" style="margin:0;flex:none">Seite ${galSeite+1} / ${seiten}</span>${galSeite+1<seiten?`<button onclick="galSeite++;renderGalerie();scrollTo(0,0)">Weiter ›</button>`:''}</div>`:''}
+${L.length?'':'<div class="leer">Keine Fotos in der normalen Galerie gefunden.</div>'}</main>`;galLeiste()}
+function galTipp(el){const m=+el.dataset.m;if(galWahl.has(m))galWahl.delete(m);else galWahl.add(m);el.classList.toggle('sel',galWahl.has(m));galLeiste()}
+function galSeiteAlle(){const a=[...document.querySelectorAll('#gphotos .ph')];const alle=a.every(e=>galWahl.has(+e.dataset.m));a.forEach(e=>{const m=+e.dataset.m;if(alle)galWahl.delete(m);else galWahl.add(m);e.classList.toggle('sel',!alle)});galLeiste()}
+function galLeiste(){leiste(`<span class="info">${galWahl.size} ausgewählt</span>${knopf('haken','Hinzufügen','galUebernehmen()','prim')}`)}
+async function galUebernehmen(){const n=galWahl.size;if(!n){toast('Erst Fotos antippen');return}
+if(!confirm(`${n} Foto${n===1?'':'s'} in die App übernehmen?\n\nSie werden aus der normalen Galerie entfernt und sind danach nur noch hier in der App (Bereich „Neu“).\n\nHinweis: Hat Google Fotos sie schon in die Cloud gesichert, bleiben sie dort sichtbar – die musst du in Google Fotos selbst löschen.`))return;
+leiste(`<span class="info">⟳ Übernehme ${n} Fotos …</span>`);const j=await api('/api/neu_uebernehmen',{medien:[...galWahl]});
+toast(`${j.anzahl} übernommen${j.fehler_anzahl?`, ${j.fehler_anzahl} nicht möglich`:''}${j.sichtbar?` · ${j.sichtbar} noch in der Galerie sichtbar`:''}`);galWahl=new Set();status();location.replace('#/neu')}
+
+// ================= Favoriten =================
+async function zeigeFavoriten(){nav(1);auswahl=false;lbModus='favoriten';ansichtNeu=zeigeFavoriten;await laden();const j=await api('/api/favoriten');aktuell=j.bilder;
+auswahlLeisteHtml=`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('herz','Entfernen','favWeg()')}${knopf('muell','Löschen','favLoeschen()','rot')}`;
+$('#app').innerHTML=kopfzeile('♥ Favoriten',fmt(aktuell.length)+' Bilder',true)+`<main>
+${aktuell.length?'<div class="hinweis">Antippen = ansehen · lange drücken = auswählen. In der Großansicht ♡ antippen, um Favoriten hinzuzufügen.</div><div class="reihe"><button id="selb" onclick="auswahlUmschalten()">☐ Auswählen</button></div>':''}
+<div class="photos" id="photos">${aktuell.map(b=>`<div class="ph" data-id="${b.id}" onclick="phKlick(this)"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')}</div>
+${aktuell.length?'':'<div class="leer">Noch keine Favoriten.<br>In der Großansicht oben ♡ antippen.</div>'}</main>`;leiste(null);window.scrollTo(0,0)}
+async function favWeg(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/favorit',{bilder:ids,an:false});toast(ids.length+' aus Favoriten entfernt');entferneAusAnsicht(ids);selInfo();status()}
+function favLoeschen(){loeschen(gewaehlt(),ids=>{entferneAusAnsicht(ids);selInfo()})}
 
 // ================= Zuordnen mit Suche =================
 let pkCb=null,pkOpt={},pkTreffer=[];
@@ -443,18 +530,75 @@ toast('→ '+name);await laden();fertig&&fertig(ziel)})}
 // ================= Großansicht =================
 let lbI=0,lbModus='person';
 function lbAufId(id){const i=aktuell.findIndex(b=>b.id===id);if(i>=0)lbAuf(i)}
-function lbAuf(i){lbI=i;const pk=lbModus==='papierkorb';$('#lbzu').style.display=lbModus==='ohne'?'':'none';$('#lbdel').style.display=pk?'none':'';$('#lbwh').style.display=pk?'':'none';
-$('#lbaeh').style.display=pk?'none':'';$('#lbinf').style.display=pk?'none':'';lbZeig();$('#lb').style.display='flex'}
-function lbZeig(){const b=aktuell[lbI];if(!b)return;const pre=lbModus==='papierkorb'?'/pbild/':'/bild/';$('#lbimg').src=pre+b.id;
-$('#lbcap').textContent=(lbI+1)+' / '+aktuell.length+(b.s!=null?` · Schärfe ${Math.round(b.s)} (${schaerfeText(b.s)})`:'');[lbI+1,lbI-1].forEach(k=>{if(aktuell[k])new Image().src=pre+aktuell[k].id})}
+const ARTNAME={gesicht:'Gesicht',zaehne:'Mund/Zähne',augen:'Augen',kopf:'Kopf/Haare',koerper:'Körper',bild:'Gesamtbild',motiv:'Motiv',teile:'Bildteile',zeit:'Aufnahmezeit'};
+const artText=a=>(a||'').split('+').filter(Boolean).map(x=>ARTNAME[x]||x).join(' + ');
+function lbAuf(i){lbI=i;const pk=lbModus==='papierkorb';$('#lbdel').style.display=pk?'none':'';$('#lbwh').style.display=pk?'':'none';
+['#lbaeh','#lbfav','#lbmenu'].forEach(k=>$(k).style.display=pk?'none':'');lbZeig();$('#lb').style.display='flex'}
+async function lbZeig(){const b=aktuell[lbI];if(!b)return;zReset(false);const pre=lbModus==='papierkorb'?'/pbild/':'/bild/';$('#lbimg').src=pre+b.id;
+const sortieren=lbModus==='ohne'||lbModus==='neu',v=sortieren?vorP(b):null;$('#lbzu').style.display=sortieren?'':'none';const ja=$('#lbja');ja.style.display=v?'':'none';if(v)ja.textContent='✓ '+v.name;
+$('#lbcap').textContent=(lbI+1)+' / '+aktuell.length+(b.s!=null?` · Schärfe ${Math.round(b.s)} (${schaerfeText(b.s)})`:'')+(v?` · ⭐ ${Math.round(b.vorschlag.sim*100)} %${b.vorschlag.art?' – '+artText(b.vorschlag.art):''}`:'');
+[lbI+1,lbI-1].forEach(k=>{if(aktuell[k])new Image().src=pre+aktuell[k].id});
+const f=$('#lbfav');f.textContent='♡';f.style.color='';if(lbModus!=='papierkorb'){try{const r=await api('/api/favorit?id='+b.id);if(aktuell[lbI]===b)lbFavZeigen(r.an)}catch(e){}}}
+function lbFavZeigen(an){const f=$('#lbfav');f.textContent=an?'♥':'♡';f.style.color=an?'#ff6b8a':''}
+async function lbFavorit(){const b=aktuell[lbI];if(!b)return;const an=$('#lbfav').textContent!=='♥';await api('/api/favorit',{bild:b.id,an});lbFavZeigen(an);toast(an?'♥ Zu Favoriten hinzugefügt':'Aus Favoriten entfernt');status();if(!an&&lbModus==='favoriten')ausAnsichtNehmen([b.id])}
 function lbNav(d){if(!aktuell.length)return;lbI=(lbI+d+aktuell.length)%aktuell.length;lbZeig()}
-function lbZu(){$('#lb').style.display='none'}
-function lbNachEntfernen(id){aktuell=aktuell.filter(x=>x.id!==id);if(!aktuell.length){lbZu();return}if(lbI>=aktuell.length)lbI=0;lbZeig()}
-function lbZuordnen(){const b=aktuell[lbI];if(!b)return;const v=vorP(b);zuordnen([b.id],()=>{ohneAlle=ohneAlle.filter(x=>x.id!==b.id);const pos=lbI;renderOhne();lbI=Math.min(pos,aktuell.length-1);if(!aktuell.length){lbZu();return}lbZeig()},null,v&&v.id)}
-async function lbLoeschen(){const b=aktuell[lbI];if(!b)return;const pos=lbI,modus=lbModus;
-await loeschen([b.id],ids=>{if(modus==='swipe'){lbZu();entferneAusAnsicht(ids);return}entferneAusAnsicht(ids);if(modus==='ohne'){lbI=Math.min(pos,aktuell.length-1);if(!aktuell.length)lbZu();else lbZeig()}else{lbI=pos;if(!aktuell.length)lbZu();else{if(lbI>=aktuell.length)lbI=0;lbZeig()}}})}
+function lbZu(){$('#lb').style.display='none';zReset(false)}
+function lbZuordnen(){const b=aktuell[lbI];if(!b)return;const v=vorP(b);zuordnen([b.id],()=>ausAnsichtNehmen([b.id]),null,v&&v.id)}
+async function lbJa(){const b=aktuell[lbI],v=vorP(b);if(!b||!v)return;await api('/api/hinzufuegen',{nach:v.id,bilder:[b.id]});merke(v.id);toast('✓ → '+v.name);await laden();ausAnsichtNehmen([b.id])}
+async function lbLoeschen(){const b=aktuell[lbI];if(!b)return;await loeschen([b.id],ids=>ausAnsichtNehmen(ids))}
 async function lbWiederher(){const b=aktuell[lbI];if(!b)return;await api('/api/wiederherstellen',{bilder:[b.id]});toast('Wiederhergestellt');lbZu();zeigePapierkorb()}
-(()=>{let x0=null;const lb=$('#lb');lb.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});lb.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)lbNav(dx<0?1:-1);x0=null})})();
+let zS=1,zX=0,zY=0,tap0=0,tapX=0,tapY=0;
+function zAnw(anim){const i=$('#lbimg');i.style.transition=anim?'transform .22s':'none';i.style.transform=zS===1&&!zX&&!zY?'':`translate(${zX}px,${zY}px) scale(${zS})`}
+function zReset(anim){zS=1;zX=0;zY=0;zAnw(anim)}
+function zGrenzen(){const i=$('#lbimg'),l=$('#lb');const mx=Math.max(0,(i.clientWidth*zS-l.clientWidth)/2),my=Math.max(0,(i.clientHeight*zS-l.clientHeight)/2);zX=Math.max(-mx,Math.min(mx,zX));zY=Math.max(-my,Math.min(my,zY))}
+function zZoomAuf(px,py,s){const qx=(px-zX)/zS,qy=(py-zY)/zS;zS=s;zX=px-s*qx;zY=py-s*qy;if(zS<=1){zS=1;zX=0;zY=0}zGrenzen()}
+(()=>{const lb=$('#lb');let st=null;
+const mitte=t=>{const r=lb.getBoundingClientRect();return [t.clientX-r.left-r.width/2,t.clientY-r.top-r.height/2]};
+lb.addEventListener('touchstart',e=>{if(e.target.closest('button'))return;const t=e.touches;
+if(t.length===2){const a=mitte(t[0]),b=mitte(t[1]);st={art:'pinch',d0:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])),s0:zS,m0:[(a[0]+b[0])/2,(a[1]+b[1])/2],x0:zX,y0:zY}}
+else if(t.length===1){st={art:'eins',p0:mitte(t[0]),x0:zX,y0:zY,t0:Date.now(),beweg:false}}},{passive:true});
+lb.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches;
+if(st.art==='pinch'&&t.length===2){const a=mitte(t[0]),b=mitte(t[1]);const s=Math.max(1,Math.min(6,st.s0*Math.hypot(a[0]-b[0],a[1]-b[1])/st.d0));const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const qx=(st.m0[0]-st.x0)/st.s0,qy=(st.m0[1]-st.y0)/st.s0;zS=s;zX=m[0]-s*qx;zY=m[1]-s*qy;zAnw(false)}
+else if(st.art==='eins'&&t.length===1){const p=mitte(t[0]),dx=p[0]-st.p0[0],dy=p[1]-st.p0[1];if(Math.hypot(dx,dy)>8)st.beweg=true;if(zS>1){zX=st.x0+dx;zY=st.y0+dy;zAnw(false)}}},{passive:true});
+lb.addEventListener('touchend',e=>{if(!st)return;const s=st;
+if(s.art==='pinch'){if(e.touches.length===0){if(zS<1.05)zReset(true);else{zGrenzen();zAnw(true)}st=null}else st={art:'eins',p0:mitte(e.touches[0]),x0:zX,y0:zY,t0:0,beweg:true};return}
+st=null;const p=mitte(e.changedTouches[0]),dx=p[0]-s.p0[0];
+if(zS>1){zGrenzen();zAnw(true)}
+if(!s.beweg&&Date.now()-s.t0<300){const jetzt=Date.now();
+if(jetzt-tap0<320&&Math.hypot(p[0]-tapX,p[1]-tapY)<45){tap0=0;if(zS>1)zReset(true);else{zZoomAuf(p[0],p[1],2.6);zAnw(true)}return}
+tap0=jetzt;tapX=p[0];tapY=p[1];return}
+if(zS===1&&s.beweg&&Math.abs(dx)>50)lbNav(dx<0?1:-1)},{passive:true});
+lb.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const r=lb.getBoundingClientRect();if(zS>1)zReset(true);else{zZoomAuf(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,2.6);zAnw(true)}});
+})();
+
+// ================= Drei-Punkte-Menü =================
+let menuInfo={};
+async function menuAuf(id){if(!id)return;const j=await api('/api/info?id='+id);menuInfo=j;
+const o=j.ordner||[],normale=o.filter(x=>!(PM[x.id]&&PM[x.id].unwichtig)),inUnw=o.length>normale.length;
+const z=(ic,t,fn,kl,sub)=>`<div class="mz ${kl||''}" onclick="${fn}">${I[ic]}<div>${t}${sub?`<small>${sub}</small>`:''}</div></div>`;
+$('#menubox').innerHTML='<div class="griff"></div>'+
+z('info','Details','menuZu();detailsAuf('+id+')','','Was die App über das Bild weiß')+
+z('herz',j.favorit?'Aus Favoriten entfernen':'Zu Favoriten hinzufügen',`menuFav(${id},${!j.favorit})`)+
+z('pfeil',o.length?'Verschieben nach …':'Zuordnen …',`menuVerschieben(${id})`,'',o.length?'aus „'+esc(o.map(x=>x.name).join('“, „'))+'“':'')+
+normale.map(x=>z('bild','Als Ordner-Bild festlegen',`menuCover(${id},${x.id})`,'',`für „${esc(x.name)}“`)).join('')+
+o.map(x=>z('zurueck','Aus Ordner entfernen',`menuEntfernen(${id},${x.id})`,'',`„${esc(x.name)}“ – Bild kommt nach Unsortiert`)).join('')+
+z('aehnl','≈ Ähnliche Bilder',`menuZu();lbZu();location.hash='#/aehnlich/${id}/'`)+
+(inUnw?'':z('schlaf','Als unwichtig markieren',`menuUnwichtig(${id})`))+
+z('muell','Löschen',`menuLoeschen(${id})`,'rot','In den Papierkorb (30 Tage wiederherstellbar)');
+$('#menu').style.display='flex'}
+function menuZu(){$('#menu').style.display='none'}
+async function menuFav(id,an){menuZu();await api('/api/favorit',{bild:id,an});if(aktuell[lbI]&&aktuell[lbI].id===id)lbFavZeigen(an);toast(an?'♥ Zu Favoriten hinzugefügt':'Aus Favoriten entfernt');status();if(!an&&lbModus==='favoriten')ausAnsichtNehmen([id])}
+function menuVerschieben(id){menuZu();const o=menuInfo.ordner||[],v=menuInfo.vorschlag&&menuInfo.vorschlag.person;
+picker({titel:o.length?'Verschieben':'Zuordnen',hinweis:o.length?`Aus „${o.map(x=>x.name).join(', ')}“ verschieben nach:`:'Zu welchem Ordner?',bild:'/thumb/'+id,ausser:o.length===1?o[0].id:null,vorschlag:v},async(z,neu)=>{
+let ziel=z,name;if(neu){const r=await api('/api/neue_person',{name:neu,bilder:[id]});ziel=r.id;name=r.name}else{name=PM[z].name;if(!o.some(x=>x.id===z))await api('/api/hinzufuegen',{nach:z,bilder:[id]})}
+for(const x of o)if(x.id!==ziel)await api('/api/entfernen',{person:x.id,bilder:[id]});
+merke(ziel);toast('→ '+name);await laden();if(!(lbModus==='aehnlich'||lbModus==='favoriten'||(lbModus==='person'&&aktPid===ziel)))ausAnsichtNehmen([id])})}
+async function menuCover(id,pid){menuZu();await api('/api/cover',{person:pid,bild:id});await laden();toast('Ordner-Bild für „'+(PM[pid]?PM[pid].name:'')+'“ gesetzt')}
+async function menuEntfernen(id,pid){menuZu();await api('/api/entfernen',{person:pid,bilder:[id]});toast('Aus „'+(PM[pid]?PM[pid].name:'')+'“ entfernt');await laden();if(lbModus==='person'&&aktPid===pid)ausAnsichtNehmen([id])}
+async function menuUnwichtig(id){menuZu();const o=(menuInfo.ordner||[]).filter(x=>!(PM[x.id]&&PM[x.id].unwichtig));await api('/api/unwichtig',{bilder:[id]});
+for(const x of o)await api('/api/entfernen',{person:x.id,bilder:[id]});toast('💤 Als unwichtig markiert');await laden();if(!(lbModus==='aehnlich'||lbModus==='favoriten'))ausAnsichtNehmen([id])}
+function menuLoeschen(id){menuZu();loeschen([id],ids=>ausAnsichtNehmen(ids))}
 
 // ================= Swipen =================
 let swList=[],swPos=0,swVerlauf=[];
@@ -503,6 +647,8 @@ $('#app').innerHTML=kopfzeile('Mehr','',false)+`<main>
 <div class="liste" style="margin-bottom:12px">
 <div class="zeile2" onclick="location.hash='#/papierkorb'"><div class="ic r">${I.muell}</div><div class="t"><b>Papierkorb</b><span>${fmt(s.papierkorb)} Bilder · werden nach 30 Tagen endgültig gelöscht</span></div><span class="pf">›</span></div>
 <div class="zeile2" onclick="location.hash='#/benennen'"><div class="ic a">${I.stift}</div><div class="t"><b>Ordner benennen</b><span>Unbenannte Ordner der Reihe nach benennen</span></div><span class="pf">›</span></div>
+<div class="zeile2" onclick="location.hash='#/neu'"><div class="ic g">${I.plus}</div><div class="t"><b>Neu</b><span>${fmt(s.neu)} Fotos aus der Galerie · ${esc(s.neu_ziel||'')}</span></div><span class="pf">›</span></div>
+<div class="zeile2" onclick="location.hash='#/favoriten'"><div class="ic r" style="color:#ff6b8a">${I.herz}</div><div class="t"><b>Favoriten</b><span>${fmt(s.favoriten)} Bilder</span></div><span class="pf">›</span></div>
 </div>
 <div class="feld"><h3>Stand</h3><div class="hinweis" style="margin:0">${fmt(s.bilder)} Bilder in der App · ${fmt(s.zugeordnet)} in Ordnern · ${fmt(s.ohne)} unsortiert · ${fmt(s.papierkorb)} im Papierkorb${s.fehlend?` · <span class="warn">${s.fehlend} fehlen noch</span> <button onclick="importStart(true)" style="padding:6px 10px">Fehlende vom PC laden</button>`:''}</div></div>
 <div class="feld"><h3>Mit PC synchronisieren</h3><div class="hinweis">Gleicht in <b>beide Richtungen</b> ab: Umbenennen, Zuordnen, Verschieben, Zusammenführen, gelöschte Ordner und neue Ordner. Bei Widersprüchen gewinnt die neuere Änderung. Dabei kommen auch die ⭐ Vorschläge vom PC. (Passiert auch automatisch beim Öffnen, wenn der PC erreichbar ist.)</div>
@@ -598,9 +744,15 @@ ${!inf.vorhanden?'<div class="leer">Für dieses Bild gibt es noch keine Merkmale
 art==='z'&&!inf.anzahl.z?'<div class="leer">Auf diesem Bild sind keine Zähne gut genug zu sehen.</div>':
 `<div class="hinweis">${art==='z'?'Gebisse, die diesem am ähnlichsten sehen – nur Bilder mit gut sichtbaren Zähnen.':art==='a'?'Augenpartien, die dieser am ähnlichsten sehen.':art==='p'?'Gesichter, die diesem am ähnlichsten sehen (oft dieselbe Person).':'Bilder mit ähnlichem Motiv/Gesamteindruck.'} Die Prozentzahl zeigt die Ähnlichkeit.</div>
 <div class="photos">${j.bilder.map(b=>kachel(b,true)).join('')}</div>${j.bilder.length?'':'<div class="leer">Keine ähnlichen Bilder gefunden.</div>'}`}</main>`;window.scrollTo(0,0)}
-async function infoAuf(id){if(!id)return;const j=await api('/api/info?id='+id);
+const detailsAuf=id=>infoAuf(id);
+function groesseText(b){return b>=1048576?(b/1048576).toFixed(1).replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB'}
+async function infoAuf(id){if(!id)return;const j=await api('/api/info?id='+id);const d=j.details||{},v=j.vorschlag;
+const dt=[['Datei',d.name],['Datum',d.zeit?new Date(d.zeit).toLocaleString('de',{dateStyle:'medium',timeStyle:'short'}):''],['Größe',d.groesse?groesseText(d.groesse):''],['Auflösung',d.breite?`${d.breite} × ${d.hoehe} (${(d.breite*d.hoehe/1e6).toFixed(1).replace('.',',')} MP)`:''],
+['Schärfe',j.schaerfe!=null?`<b style="color:${schaerfeFarbe(j.schaerfe)}">${Math.round(j.schaerfe)}</b> – ${schaerfeText(j.schaerfe)}`:''],['Gesichter',j.gesichter!=null?String(j.gesichter):''],
+['⭐ Vorschlag',v&&PM[v.person]?`${esc(PM[v.person].name)} · ${Math.round(v.sim*100)} %${v.art?' · '+artText(v.art):''}`:''],['Favorit',j.favorit?'♥ ja':''],['Speicherort',d.pfad?(d.pfad.replace(/^\/storage\/emulated\/0/,'Interner Speicher')):'']].filter(x=>x[1]);
 $('#infobox').innerHTML=`<div class="griff"></div>
-<div class="quelle"><img src="/thumb/${id}"><div><b>Infos</b><div class="hinweis" style="margin:2px 0">${j.vorhanden?(j.zaehne?'✓ Zähne gut sichtbar':'Zähne nicht gut sichtbar'):'Noch keine Merkmale (am PC berechnen lassen)'}</div>${j.schaerfe!=null?`<div class="hinweis" style="margin:2px 0">Schärfe: <b style="color:${schaerfeFarbe(j.schaerfe)}">${Math.round(j.schaerfe)}</b> (${schaerfeText(j.schaerfe)})</div>`:''}</div></div>
+<div class="dt">${dt.map(([k,w])=>`<span>${k}</span><b>${k==='Schärfe'||k==='⭐ Vorschlag'?w:esc(w)}</b>`).join('')}</div>
+<div class="quelle"><img src="/thumb/${id}"><div><b>Erkannt</b><div class="hinweis" style="margin:2px 0">${j.vorhanden?(j.zaehne?'✓ Zähne gut sichtbar':'Zähne nicht gut sichtbar'):'Noch keine Merkmale (am PC berechnen lassen)'}</div></div></div>
 <div class="abschnitt">Ordner</div><div class="chips">${j.ordner.map(o=>`<span class="chip ordner" onclick="infoZu();lbZu();location.hash='#/p/${o.id}'">${esc(o.name)}</span>`).join('')||'<span class="hinweis">unsortiert</span>'}</div>
 <div class="abschnitt">Erkannte Merkmale</div><div class="chips">${j.tags.map(t=>`<span class="chip" onclick="infoZu();lbZu();startSuche('${esc(t.name).replace(/'/g,'')}')">${esc(t.name)}<b>${t.p} %</b></span>`).join('')||'<span class="hinweis">keine</span>'}</div>
 <div class="reihe">${ARTEN.map(([k,n])=>`<button ${j.anzahl[k]?'':'disabled'} onclick="infoZu();lbZu();location.hash='#/aehnlich/${id}/${k}'">≈ ${n}</button>`).join('')}</div>`;
@@ -632,10 +784,10 @@ const st=$('#startsync');if(st)st.textContent=(y.laeuft?'⟳ ':'')+y.text;
 if(!y.laeuft){clearInterval(syncTimer);if(!still||y.ok)toast(y.text.split('.')[0]);if(y.ok&&!gesperrt){await laden();const h=location.hash||'#/';if(h==='#/'||h==='#/ordner'||h==='#/ohne'||h==='#/einst')route()}}},800)}
 
 // ================= Navigation =================
-function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();infoZu();$('#pk').style.display='none';clearInterval(schTimer);
+function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();infoZu();menuZu();$('#pk').style.display='none';clearInterval(schTimer);clearInterval(neuTimer);auswahl=false;auswahlLeisteHtml='';
 if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/ordner')zeigeOrdner();else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();
-else if(h==='#/benennen')zeigeBenennen();else if(h==='#/papierkorb')zeigePapierkorb();else if(m=h.match(/^#\/aehnlich\/(\d+)\/(\w*)/))zeigeAehnlich(+m[1],m[2]);else if(h==='#/suche')zeigeSuche();else zeigeStart()}
-function zurueck(){if(gesperrt)return 'zu';if($('#info').style.display==='flex'){infoZu();return true}if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
+else if(h==='#/benennen')zeigeBenennen();else if(h==='#/neu')zeigeNeu();else if(h==='#/galerie')zeigeGalerie();else if(h==='#/favoriten')zeigeFavoriten();else if(h==='#/papierkorb')zeigePapierkorb();else if(m=h.match(/^#\/aehnlich\/(\d+)\/(\w*)/))zeigeAehnlich(+m[1],m[2]);else if(h==='#/suche')zeigeSuche();else zeigeStart()}
+function zurueck(){if(gesperrt)return 'zu';if($('#menu').style.display==='flex'){menuZu();return true}if($('#info').style.display==='flex'){infoZu();return true}if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
 if(location.hash&&location.hash!=='#/'){history.back();return true}return false}
 function beiRueckkehr(){if(gesperrt)return;if(location.hash==='#/einst')zeigeEinst()}
 window.addEventListener('hashchange',route);
@@ -658,7 +810,7 @@ else if(k==='='){
 else{if(rOp!==null&&!rNeu){rAkku=rRechne(rAkku,rZahl(rAnz),rOp);rAnz=rText(rAkku)}else rAkku=rZahl(rAnz);rOp=k;rNeu=true}
 rZeig()}
 function rReset(){rAnz='0';rAkku=null;rOp=null;rNeu=true;$('#cv').textContent='';rZeig()}
-function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();infoZu();$('#pk').style.display='none';rReset()}
+function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();infoZu();menuZu();$('#pk').style.display='none';rReset()}
 function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}else route();syncStart({still:true})}
 async function start(){try{const s=await status();if(!s.bilder&&(!location.hash||location.hash==='#/'))location.hash='#/einst';else route()}catch(e){route()}}
 document.body.classList.add('gesperrt');navZeichnen();rZeig();
