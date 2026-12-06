@@ -674,10 +674,23 @@ ${s.quellen.map(q=>`<div class="it"><span>📁 ${esc(q.replace(/^\/storage\/emul
 <button class="prim voll" onclick="importStart(false)">⇣ Sortierung vom PC übernehmen</button>
 ${s.bilder?'<div class="hinweis" style="margin-top:8px">⚠ Übernehmen ersetzt die Sortierung in der App durch die vom PC.</div>':''}
 <div id="imp" style="margin-top:10px"></div></div>
+<div class="feld"><h3>Handy-Sicherung am PC</h3><div class="hinweis">Nach dem Synchronisieren speichert der PC alles, was nur auf dem Handy ist: Geheimzahl, Bilder-Ordner, Ordner und Zuordnungen, ♥ Favoriten, Ordner-Bilder, Papierkorb-Liste und den Bereich „Neu“. Sie ist auch im Backup auf dem USB-Stick. <b>Nach einer Neuinstallation:</b> oben PC-Adresse und Code eintragen und hier „Zurückholen“ tippen.</div>
+<div class="hinweis" style="margin:0 2px 8px">${s.handy&&s.handy.zuletzt?`<span class="ok">✓ Zuletzt gesichert: ${new Date(s.handy.zuletzt).toLocaleString('de',{dateStyle:'medium',timeStyle:'short'})}</span>`:'Von diesem Handy noch nicht gesichert.'}${s.handy&&!s.handy.erlaubt?'<br><span class="warn">Automatisches Sichern ist aus, weil die App neu installiert wurde – erst „Zurückholen“ (oder „Jetzt sichern“, wenn du neu anfangen willst).</span>':''}</div>
+<button class="voll" onclick="hsSichern()">⇡ Jetzt sichern</button><button class="prim voll" onclick="hsZurueck()">↺ Handy-Sicherung vom PC zurückholen</button>
+<div id="hs" style="margin-top:10px"></div></div>
 <div class="feld"><h3>Taschenrechner-Geheimzahl</h3><div class="hinweis">Die App sieht aus wie ein Taschenrechner. Geheimzahl eintippen und <b>=</b> drücken öffnet die Galerie. Beim Verlassen sperrt sie sich wieder.</div>
 <input id="pinalt" placeholder="Bisherige Geheimzahl" inputmode="numeric" type="password"><input id="pinneu" placeholder="Neue Geheimzahl (4–10 Ziffern)" inputmode="numeric" type="password">
 <button class="voll" onclick="pinAendern()">Geheimzahl ändern</button></div>
 </main>`;importAnzeige(s.import)}
+let hsTimer=null;
+function hsPoll(){clearInterval(hsTimer);hsTimer=setInterval(async()=>{let s;try{s=await api('/api/status')}catch(e){clearInterval(hsTimer);return}const h=s.handy||{};const e=$('#hs');if(e)e.innerHTML=`<div class="${h.laeuft?'hinweis':'ok'}" style="font-size:14px">${h.laeuft?'⟳ ':''}${esc(h.text||'')}</div>`;if(!h.laeuft){clearInterval(hsTimer);await laden()}},1000)}
+async function hsSichern(){if(!(STATUS.handy&&STATUS.handy.erlaubt)&&!confirm('Den jetzigen Stand dieser App als Handy-Sicherung am PC speichern?\n\nNach einer Neuinstallation besser erst „Zurückholen“ – sonst wird ein fast leerer Stand gesichert (ältere Stände bleiben am PC im Verlauf).'))return;await api('/api/handy_sichern',{});hsPoll()}
+async function hsZurueck(){const pc=$('#pc').value.trim(),code=$('#code').value.trim();if(!pc||!code){toast('Oben PC-Adresse und Code eintragen');return}
+await api('/api/einstellungen',{pc,code});$('#hs').innerHTML='<div class="hinweis">Frage den PC …</div>';const i=await api('/api/handy_sicherung');
+if(!i.vorhanden){$('#hs').innerHTML=`<div class="warn">${esc(i.fehler||'Am PC ist noch keine Handy-Sicherung.')}</div>`;return}
+const d=t=>new Date(t*1000).toLocaleString('de',{dateStyle:'medium',timeStyle:'short'});const v=i.verlauf||[];
+$('#hs').innerHTML='<div class="abschnitt">Welchen Stand zurückholen?</div>'+(v.length?v:[{datei:'',zeit:i.zeit}]).map((x,k)=>`<button class="voll" style="margin-top:6px" onclick="hsWahl('${esc(x.datei)}','${d(x.zeit)}')">${k===0?'⭐ Neuester: ':''}${d(x.zeit)}</button>`).join('')}
+async function hsWahl(datei,zeit){if(!confirm(`Handy-Sicherung vom ${zeit} zurückholen?\n\nDas ersetzt Ordner, Zuordnungen, Favoriten, Geheimzahl und Einstellungen in der App durch diesen Stand. Die Fotos selbst bleiben, wo sie sind.`))return;await api('/api/handy_wiederherstellen',{datei});hsPoll()}
 async function pcMerkmale(){const e=$('#pcm');e.innerHTML='<div class="hinweis">Frage den PC …</div>';const j=await api('/api/pc_merkmale');
 e.innerHTML=`<div class="${j.laeuft?'hinweis':'ok'}" style="font-size:14px">${j.laeuft?'⟳ ':''}${esc(j.text||(j.version?'Fertig berechnet – einmal synchronisieren.':'Noch nicht gestartet.'))}</div>${j.laeuft&&j.gesamt?`<div class="balken"><div style="width:${Math.round(j.fertig*100/j.gesamt)}%"></div></div>`:''}`}
 async function pinAendern(){const alt=$('#pinalt').value.trim(),neu=$('#pinneu').value.trim();if(!alt||!neu){toast('Beide Felder ausfüllen');return}
