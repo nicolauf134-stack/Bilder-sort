@@ -130,13 +130,16 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
     private fun api(uri: String, params: Map<String, List<String>>, d: JSONObject): Any {
         fun param(n: String) = params[n]?.firstOrNull()
         return when (uri) {
-            "/api/status" -> JSONObject()
+            "/api/status" -> {
+                val zv = store.anzahlZaehneVorschlaege()
+                JSONObject()
                 .put("zugriff", MainActivity.hatZugriff())
                 .put("quellen", JSONArray(prefs.quellen))
                 .put("pc", prefs.pc).put("code", prefs.code)
                 .put("bilder", store.anzahlBilder()).put("fehlend", store.anzahlFehlend())
                 .put("zugeordnet", store.anzahlZugeordnet()).put("ohne", anzahlOhne())
-                .put("vorschlaege", store.anzahlVorschlaege()).put("papierkorb", store.anzahlPapierkorb())
+                .put("vorschlaege", store.anzahlVorschlaege() + zv).put("zaehne_vorschlaege", zv)
+                .put("papierkorb", store.anzahlPapierkorb())
                 .put("neu", store.anzahlNeuOffen()).put("favoriten", store.anzahlFavoriten())
                 .put("neu_ziel", Neu.zielOrdner(ctx).absolutePath.replace("/storage/emulated/0", "Interner Speicher"))
                 .put("begriffe", JSONArray(prefs.begriffe))
@@ -147,6 +150,7 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 .put("merkmale", JSONObject().put("version", prefs.merkmaleVersion).put("anzahl", store.anzahlMerkmale()))
                 .put("schaerfe", JSONObject().put("laeuft", Schaerfe.laeuft).put("fertig", Schaerfe.fertig)
                     .put("gesamt", Schaerfe.gesamt).put("fehlt", store.anzahlOhneSchaerfe()))
+            }
             "/api/entsperren" -> JSONObject().put("ok", d.optString("pin") == prefs.pin)
             "/api/pin" -> {
                 if (d.optString("alt") != prefs.pin) throw IllegalArgumentException("Alte Geheimzahl stimmt nicht")
@@ -204,7 +208,8 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 val alle = store.ohne()
                 val arr = JSONArray()
                 for (i in 0 until alle.length()) { val o = alle.getJSONObject(i); if (o.getLong("id") !in neu) arr.put(o) }
-                JSONObject().put("bilder", arr)
+                // Swipen: Bilder, die nur im Ordner „Zähne Nahaufnahme“ liegen, kommen mit dazu
+                JSONObject().put("bilder", if (param("swipe") == "1") swipeMischen(arr, store.nurZaehne()) else arr)
             }
             "/api/umbenennen" -> {
                 val name = d.getString("name").trim().replace(Regex("[\\\\/:*?\"<>|\\n\\r\\t]"), "_").take(80)
