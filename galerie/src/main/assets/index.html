@@ -162,6 +162,7 @@ nav a .pk{position:absolute;top:7px;left:calc(50% + 6px);background:var(--red);c
 .vs small{display:block;color:var(--amber);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 .vs b{font-size:16px}
 .vsk{display:flex;gap:10px;margin-bottom:12px}
+.ztag{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(15,17,23,.82);border:1px solid #3a4054;border-radius:14px;padding:5px 10px;font-size:12px;white-space:nowrap}
 .vsk button{flex:1;padding:13px 10px;font-size:16px;font-weight:600}
 .vsk .ja{background:var(--green);border:0;color:#062b1b}
 .vsk .nein{color:var(--red)}
@@ -314,7 +315,7 @@ $('#app').innerHTML=kopfzeile('Galerie','',false,`<button class="icon" onclick="
 <div class="kachel" onclick="location.hash='#/ordner'"><div class="ic b">${I.ordner}</div><div class="z">${fmt(ordner.length)}</div><div class="l">Ordner</div></div>
 <div class="kachel" onclick="location.hash='#/ohne'"><div class="ic a">${I.bilder}</div><div class="z">${fmt(s.ohne)}</div><div class="l">Unsortiert</div></div>
 <div class="kachel" onclick="location.hash='#/neu'"><div class="ic g">${I.plus}</div><div class="z">${fmt(s.neu)}</div><div class="l">Neu · aus der Galerie</div></div>
-<div class="kachel" onclick="location.hash='#/swipe'"><div class="ic v">${I.stern}</div><div class="z">${fmt(s.vorschlaege)}</div><div class="l">⭐ Vorschläge zum Swipen</div></div>
+<div class="kachel" onclick="location.hash='#/swipe'"><div class="ic v">${I.stern}</div><div class="z">${fmt(s.vorschlaege)}</div><div class="l">⭐ Vorschläge zum Swipen${s.zaehne_vorschlaege?` · davon 🦷 ${fmt(s.zaehne_vorschlaege)}`:''}</div></div>
 <div class="kachel" onclick="location.hash='#/favoriten'"><div class="ic r" style="color:#ff6b8a">${I.herz}</div><div class="z">${fmt(s.favoriten)}</div><div class="l">♥ Favoriten</div></div>
 <div class="kachel" onclick="location.hash='#/papierkorb'"><div class="ic r">${I.muell}</div><div class="z">${fmt(s.papierkorb)}</div><div class="l">Papierkorb</div></div>
 </div>
@@ -602,7 +603,7 @@ function menuLoeschen(id){menuZu();loeschen([id],ids=>ausAnsichtNehmen(ids))}
 
 // ================= Swipen =================
 let swList=[],swPos=0,swVerlauf=[];
-async function zeigeSwipe(){nav(3);leiste(null);ansichtNeu=zeigeSwipe;await laden();const j=await api('/api/ohne');swList=j.bilder;swPos=0;swVerlauf=[];
+async function zeigeSwipe(){nav(3);leiste(null);ansichtNeu=zeigeSwipe;await laden();const j=await api('/api/ohne?swipe=1');swList=j.bilder;swPos=0;swVerlauf=[];
 $('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ ja · ← weiter · ↑ unwichtig</span><button class="rot" onclick="swLoeschen()">🗑 Löschen</button></div><div class="stapel" id="stapel"></div><div id="vsk"></div>
 <div class="knoepfe"><button class="rund klein" onclick="swRueck()" title="Rückgängig">↶</button><button class="rund" onclick="swAktion('weiter')" title="Weiter">✕</button>
 <button class="rund gross" onclick="swAktion('zu')" title="Zuordnen">★</button><button class="rund" onclick="swAktion('unw')" title="Unwichtig">💤</button><button class="rund klein" onclick="swGross()" title="Groß ansehen">⤢</button></div></div>`;
@@ -610,7 +611,7 @@ swRender()}
 function swRender(){const st=$('#stapel');if(!st)return;$('#swn').textContent=swList.length?`noch ${fmt(Math.max(0,swList.length-swPos))}`:'';
 if(swPos>=swList.length){$('#vsk').innerHTML='';st.innerHTML=`<div class="leer">${swList.length?'Durch! Alle Bilder angesehen.<br><br><button onclick="zeigeSwipe()">Nochmal von vorn</button>':'Keine unsortierten Bilder. 🎉'}</div>`;return}
 const b=swList[swPos],n=swList[swPos+1],v=vorP(b);
-st.innerHTML=(n?`<div class="karte hinten"><img src="/bild/${n.id}"></div>`:'')+`<div class="karte" id="karte"><img src="/bild/${b.id}"><div class="stempel st-zu">${v?'PASST':'ZUORDNEN'}</div><div class="stempel st-weiter">${v?'PASST NICHT':'WEITER'}</div><div class="stempel st-unw">UNWICHTIG</div>${v?`<div class="vs"><img src="${cover(v)}"><div><small>⭐ Vorschlag · ${Math.round(b.vorschlag.sim*100)} %</small><b>${esc(v.name)}</b></div></div>`:''}</div>`;
+st.innerHTML=(n?`<div class="karte hinten"><img src="/bild/${n.id}"></div>`:'')+`<div class="karte" id="karte"><img src="/bild/${b.id}"><div class="stempel st-zu">${v?'PASST':'ZUORDNEN'}</div><div class="stempel st-weiter">${v?'PASST NICHT':'WEITER'}</div><div class="stempel st-unw">UNWICHTIG</div>${b.z?'<div class="ztag">🦷 aus „Zähne Nahaufnahme“</div>':''}${v?`<div class="vs"><img src="${cover(v)}"><div><small>⭐ Vorschlag · ${Math.round(b.vorschlag.sim*100)} %</small><b>${esc(v.name)}</b></div></div>`:''}</div>`;
 $('#vsk').innerHTML=v?`<div class="vsk"><button class="nein" onclick="swAktion('nein')">✗ Passt nicht</button><button class="ja" onclick="swAktion('passt')">✓ Passt</button></div>`:'';
 if(swList[swPos+2])new Image().src='/bild/'+swList[swPos+2].id;
 swZiehen($('#karte'))}
