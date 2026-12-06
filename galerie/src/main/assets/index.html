@@ -547,8 +547,8 @@ function lbZuordnen(){const b=aktuell[lbI];if(!b)return;const v=vorP(b);zuordnen
 async function lbJa(){const b=aktuell[lbI],v=vorP(b);if(!b||!v)return;await api('/api/hinzufuegen',{nach:v.id,bilder:[b.id]});merke(v.id);toast('✓ → '+v.name);await laden();ausAnsichtNehmen([b.id])}
 async function lbLoeschen(){const b=aktuell[lbI];if(!b)return;await loeschen([b.id],ids=>ausAnsichtNehmen(ids))}
 async function lbWiederher(){const b=aktuell[lbI];if(!b)return;await api('/api/wiederherstellen',{bilder:[b.id]});toast('Wiederhergestellt');lbZu();zeigePapierkorb()}
-let zS=1,zX=0,zY=0,tap0=0,tapX=0,tapY=0;
-function zAnw(anim){const i=$('#lbimg');i.style.transition=anim?'transform .22s':'none';i.style.transform=zS===1&&!zX&&!zY?'':`translate(${zX}px,${zY}px) scale(${zS})`}
+let zS=1,zX=0,zY=0,tap0=0,tapX=0,tapY=0,letzteBeruehrung=0;
+function zAnw(anim){const i=$('#lbimg');i.style.transition=anim?'transform .32s cubic-bezier(.2,.8,.2,1)':'none';i.style.transform=zS===1&&!zX&&!zY?'':`translate(${zX}px,${zY}px) scale(${zS})`}
 function zReset(anim){zS=1;zX=0;zY=0;zAnw(anim)}
 function zGrenzen(){const i=$('#lbimg'),l=$('#lb');const mx=Math.max(0,(i.clientWidth*zS-l.clientWidth)/2),my=Math.max(0,(i.clientHeight*zS-l.clientHeight)/2);zX=Math.max(-mx,Math.min(mx,zX));zY=Math.max(-my,Math.min(my,zY))}
 function zZoomAuf(px,py,s){const qx=(px-zX)/zS,qy=(py-zY)/zS;zS=s;zX=px-s*qx;zY=py-s*qy;if(zS<=1){zS=1;zX=0;zY=0}zGrenzen()}
@@ -561,15 +561,15 @@ lb.addEventListener('touchmove',e=>{if(!st)return;const t=e.touches;
 if(st.art==='pinch'&&t.length===2){const a=mitte(t[0]),b=mitte(t[1]);const s=Math.max(1,Math.min(6,st.s0*Math.hypot(a[0]-b[0],a[1]-b[1])/st.d0));const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
 const qx=(st.m0[0]-st.x0)/st.s0,qy=(st.m0[1]-st.y0)/st.s0;zS=s;zX=m[0]-s*qx;zY=m[1]-s*qy;zAnw(false)}
 else if(st.art==='eins'&&t.length===1){const p=mitte(t[0]),dx=p[0]-st.p0[0],dy=p[1]-st.p0[1];if(Math.hypot(dx,dy)>8)st.beweg=true;if(zS>1){zX=st.x0+dx;zY=st.y0+dy;zAnw(false)}}},{passive:true});
-lb.addEventListener('touchend',e=>{if(!st)return;const s=st;
+lb.addEventListener('touchend',e=>{letzteBeruehrung=Date.now();if(!st)return;const s=st;
 if(s.art==='pinch'){if(e.touches.length===0){if(zS<1.05)zReset(true);else{zGrenzen();zAnw(true)}st=null}else st={art:'eins',p0:mitte(e.touches[0]),x0:zX,y0:zY,t0:0,beweg:true};return}
 st=null;const p=mitte(e.changedTouches[0]),dx=p[0]-s.p0[0];
 if(zS>1){zGrenzen();zAnw(true)}
-if(!s.beweg&&Date.now()-s.t0<300){const jetzt=Date.now();
-if(jetzt-tap0<320&&Math.hypot(p[0]-tapX,p[1]-tapY)<45){tap0=0;if(zS>1)zReset(true);else{zZoomAuf(p[0],p[1],2.6);zAnw(true)}return}
+if(!s.beweg&&Date.now()-s.t0<350){const jetzt=Date.now();
+if(jetzt-tap0<400&&Math.hypot(p[0]-tapX,p[1]-tapY)<60){tap0=0;if(zS>1)zReset(true);else{zZoomAuf(p[0],p[1],2.6);zAnw(true)}return}
 tap0=jetzt;tapX=p[0];tapY=p[1];return}
 if(zS===1&&s.beweg&&Math.abs(dx)>50)lbNav(dx<0?1:-1)},{passive:true});
-lb.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const r=lb.getBoundingClientRect();if(zS>1)zReset(true);else{zZoomAuf(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,2.6);zAnw(true)}});
+lb.addEventListener('dblclick',e=>{if(e.target.closest('button')||Date.now()-letzteBeruehrung<1000)return;const r=lb.getBoundingClientRect();if(zS>1)zReset(true);else{zZoomAuf(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2,2.6);zAnw(true)}});
 })();
 
 // ================= Drei-Punkte-Menü =================
