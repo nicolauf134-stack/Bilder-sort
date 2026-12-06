@@ -36,7 +36,11 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
         return try {
             when {
                 uri == "/" || uri == "/index.html" -> {
-                    val html = ctx.assets.open("index.html").use { it.readBytes() }
+                    // Die Oberfläche bleibt unverändert; der Zusatz (Ordner löschen) wird nur angehängt.
+                    val zusatz = ctx.assets.open("ordner_loeschen.js").use { it.readBytes() }.toString(Charsets.UTF_8)
+                    val html = ctx.assets.open("index.html").use { it.readBytes() }.toString(Charsets.UTF_8)
+                        .replace("</body></html>", "<script>\n$zusatz</script></body></html>")
+                        .toByteArray(Charsets.UTF_8)
                     newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", ByteArrayInputStream(html), html.size.toLong())
                 }
                 uri.startsWith("/thumb/") -> thumb(uri.removePrefix("/thumb/").toLong())
@@ -140,6 +144,13 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             "/api/zusammen" -> {
                 if (d.getLong("von") == d.getLong("nach")) throw IllegalArgumentException("Gleicher Ordner")
                 store.zusammen(d.getLong("von"), d.getLong("nach")); JSONObject().put("ok", true)
+            }
+            "/api/ordner_loeschen" -> {
+                // Nur der Ordner wird gelöscht, die Bilder bleiben erhalten
+                val pid = d.getLong("id")
+                store.ordnerLoeschen(pid)
+                File(ctx.filesDir, "covers/$pid.jpg").delete()
+                JSONObject().put("ok", true)
             }
             "/api/verschieben" -> { store.verschieben(d.getLong("von"), d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
             "/api/entfernen" -> { store.entfernen(d.getLong("person"), ids(d)); JSONObject().put("ok", true) }
