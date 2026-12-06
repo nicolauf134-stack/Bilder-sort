@@ -15,8 +15,11 @@ import kotlin.random.Random
  *
  * Für den Abgleich mit dem PC merkt sich jede Änderung ihre Uhrzeit (Tabellen s_pers und s_zuord).
  * Beim Synchronisieren gewinnt bei Widersprüchen die neuere Änderung.
+ *
+ * Bilder im Papierkorb haben keinen Pfad (path = NULL) und tauchen deshalb in keiner Liste auf;
+ * wo die Datei liegt, steht in der Tabelle papierkorb.
  */
-class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 3) {
+class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 4) {
 
     companion object {
         @Volatile private var inst: Store? = null
@@ -37,6 +40,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         db.execSQL("CREATE TABLE assign(image_id INTEGER, person_id INTEGER, PRIMARY KEY(image_id, person_id))")
         db.execSQL("CREATE INDEX a_p ON assign(person_id)")
         syncTabellen(db)
+        zusatzTabellen(db)
     }
 
     private fun syncTabellen(db: SQLiteDatabase) {
@@ -55,6 +59,13 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         db.execSQL("CREATE INDEX IF NOT EXISTS bt_tag ON bild_tag(tag)")
     }
 
+    /** Papierkorb und Bildschärfe (ab Version 4) */
+    private fun zusatzTabellen(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS papierkorb(image_id INTEGER PRIMARY KEY, pfad TEXT, alt TEXT, zeit REAL,
+                      endgueltig INTEGER DEFAULT 0)""")
+        db.execSQL("CREATE TABLE IF NOT EXISTS schaerfe(image_id INTEGER PRIMARY KEY, wert REAL)")
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             syncTabellen(db)
@@ -63,6 +74,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
             db.execSQL("INSERT OR IGNORE INTO s_zuord(image_id,person_id,da,zeit) SELECT image_id,person_id,1,1 FROM assign")
         }
         if (oldVersion < 3) merkmalTabellen(db)
+        if (oldVersion < 4) zusatzTabellen(db)
     }
 
     private inline fun <T> tx(block: (SQLiteDatabase) -> T): T {
@@ -129,6 +141,8 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
                 else { st.bindNull(4); st.bindLong(5, 0); fehlend++ }
                 st.executeInsert()
             }
+            // Bilder im Papierkorb bleiben dort (und werden nicht wieder vom PC geladen)
+            db.execSQL("UPDATE images SET path=NULL WHERE id IN (SELECT image_id FROM papierkorb)")
             val sa = db.compileStatement("INSERT OR IGNORE INTO assign(image_id,person_id) VALUES(?,?)")
             val sz = db.compileStatement("INSERT OR IGNORE INTO s_zuord(image_id,person_id,da,zeit) VALUES(?,?,1,0)")
             for (i in 0 until zuordnung.length()) {
@@ -140,11 +154,11 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         }
 
     fun fehlende(): List<Pair<Long, String>> =
-        readableDatabase.rawQuery("SELECT id, name FROM images WHERE path IS NULL", null)
+        readableDatabase.rawQuery("SELECT id, name FROM images WHERE path IS NULL AND id NOT IN (SELECT image_id FROM papierkorb)", null)
             .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) } }
 
     fun fehlendeMitGroesse(): List<Triple<Long, String, Long>> =
-        readableDatabase.rawQuery("SELECT id, name, size FROM images WHERE path IS NULL", null)
+        readableDatabase.rawQuery("SELECT id, name, size FROM images WHERE path IS NULL AND id NOT IN (SELECT image_id FROM papierkorb)", null)
             .use { c -> buildList { while (c.moveToNext()) add(Triple(c.getLong(0), c.getString(1), c.getLong(2))) } }
 
     fun setzePfad(id: Long, path: String, mtime: Long) {
@@ -153,9 +167,13 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
 
     // ---------------- Abfragen ----------------
     fun anzahlBilder() = long("SELECT COUNT(*) FROM images WHERE path IS NOT NULL")
-    fun anzahlFehlend() = long("SELECT COUNT(*) FROM images WHERE path IS NULL")
-    fun anzahlZugeordnet() = long("SELECT COUNT(DISTINCT a.image_id) FROM assign a JOIN persons p ON p.id=a.person_id WHERE p.unwichtig=0")
+    fun anzahlFehlend() = long("SELECT COUNT(*) FROM images WHERE path IS NULL AND id NOT IN (SELECT image_id FROM papierkorb)")
+    fun anzahlZugeordnet() = long("""SELECT COUNT(DISTINCT a.image_id) FROM assign a JOIN persons p ON p.id=a.person_id
+                                     JOIN images i ON i.id=a.image_id AND i.path IS NOT NULL WHERE p.unwichtig=0""")
     fun anzahlOhne() = long("SELECT COUNT(*) FROM images WHERE path IS NOT NULL AND id NOT IN (SELECT image_id FROM assign)")
+    fun anzahlVorschlaege() = long("""SELECT COUNT(*) FROM images i JOIN vorschlag v ON v.image_id=i.id
+                                      AND v.person_id IN (SELECT id FROM persons WHERE unwichtig=0)
+                                      WHERE i.path IS NOT NULL AND i.id NOT IN (SELECT image_id FROM assign)""")
     fun maxBild() = long("SELECT MAX(id) FROM images")
 
     fun personen(): JSONArray {
@@ -186,18 +204,20 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
            WHERE a.person_id=? AND i.path IS NOT NULL ORDER BY i.mtime DESC""", pid.toString()
     )
 
-    /** Nicht zugeordnete Bilder – solche mit Vorschlag zuerst (beste Übereinstimmung oben). */
+    /** Nicht zugeordnete Bilder – solche mit Vorschlag zuerst (beste Übereinstimmung oben). Mit Zeit und Schärfe. */
     fun ohne(): JSONArray {
         val arr = JSONArray()
         readableDatabase.rawQuery(
-            """SELECT i.id, i.name, v.person_id, v.sim FROM images i
+            """SELECT i.id, i.name, v.person_id, v.sim, i.mtime, s.wert FROM images i
                LEFT JOIN vorschlag v ON v.image_id=i.id AND v.person_id IN (SELECT id FROM persons)
+               LEFT JOIN schaerfe s ON s.image_id=i.id
                WHERE i.path IS NOT NULL AND i.id NOT IN (SELECT image_id FROM assign)
                ORDER BY v.sim IS NULL, v.sim DESC, i.mtime DESC""", null
         ).use { c ->
             while (c.moveToNext()) {
-                val o = JSONObject().put("id", c.getLong(0)).put("name", c.getString(1))
+                val o = JSONObject().put("id", c.getLong(0)).put("name", c.getString(1)).put("t", c.getLong(4) / 1000)
                 if (!c.isNull(2)) o.put("vorschlag", JSONObject().put("person", c.getLong(2)).put("sim", c.getDouble(3)))
+                if (!c.isNull(5) && c.getDouble(5) >= 0) o.put("s", c.getDouble(5))
                 arr.put(o)
             }
         }
@@ -301,6 +321,79 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         db.execSQL("DELETE FROM nein WHERE image_id=? AND person_id=?", arrayOf(img, pid))
         db.execSQL("INSERT OR REPLACE INTO vorschlag(image_id,person_id,sim) VALUES(?,?,?)", arrayOf(img, pid, sim))
     }
+
+    // ---------------- Papierkorb ----------------
+    fun inPapierkorb(id: Long, pfad: String, alt: String) = tx { db ->
+        db.execSQL("INSERT OR REPLACE INTO papierkorb(image_id,pfad,alt,zeit,endgueltig) VALUES(?,?,?,?,0)", arrayOf<Any>(id, pfad, alt, jetzt()))
+        db.execSQL("UPDATE images SET path=NULL WHERE id=?", arrayOf<Any>(id))
+    }
+
+    /** (Datei im Papierkorb, ursprünglicher Pfad, endgültig gelöscht) */
+    fun papierkorbEintrag(id: Long): Triple<String?, String, Boolean>? =
+        readableDatabase.rawQuery("SELECT pfad, alt, endgueltig FROM papierkorb WHERE image_id=?", arrayOf(id.toString())).use {
+            if (it.moveToFirst()) Triple(if (it.isNull(0)) null else it.getString(0), it.getString(1) ?: "", it.getInt(2) == 1) else null
+        }
+
+    fun papierkorbPfad(id: Long): String? =
+        readableDatabase.rawQuery("SELECT pfad FROM papierkorb WHERE image_id=? AND endgueltig=0", arrayOf(id.toString()))
+            .use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+
+    fun ausPapierkorb(id: Long, pfad: String, mtime: Long) = tx { db ->
+        db.execSQL("DELETE FROM papierkorb WHERE image_id=?", arrayOf<Any>(id))
+        db.execSQL("UPDATE images SET path=?, mtime=? WHERE id=?", arrayOf<Any>(pfad, mtime, id))
+    }
+
+    fun papierkorbEndgueltig(id: Long) {
+        writableDatabase.execSQL("UPDATE papierkorb SET pfad=NULL, endgueltig=1 WHERE image_id=?", arrayOf<Any>(id))
+    }
+
+    fun papierkorbAbgelaufen(vor: Double): List<Long> =
+        readableDatabase.rawQuery("SELECT image_id FROM papierkorb WHERE endgueltig=0 AND zeit<?", arrayOf(vor.toString()))
+            .use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+
+    /** Alle Bilder, die am Handy gelöscht sind (für den PC: nicht mehr vorschlagen) */
+    fun papierkorbIds(): JSONArray {
+        val arr = JSONArray()
+        readableDatabase.rawQuery("SELECT image_id FROM papierkorb", null).use { c -> while (c.moveToNext()) arr.put(c.getLong(0)) }
+        return arr
+    }
+
+    fun anzahlPapierkorb() = long("SELECT COUNT(*) FROM papierkorb WHERE endgueltig=0")
+
+    fun papierkorbListe(tage: Int): JSONArray {
+        val arr = JSONArray()
+        val t = jetzt()
+        readableDatabase.rawQuery(
+            """SELECT k.image_id, COALESCE(i.name,''), k.zeit FROM papierkorb k LEFT JOIN images i ON i.id=k.image_id
+               WHERE k.endgueltig=0 ORDER BY k.zeit DESC""", null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val rest = maxOf(0, tage - ((t - c.getDouble(2)) / 86400.0).toInt())
+                arr.put(JSONObject().put("id", c.getLong(0)).put("name", c.getString(1)).put("rest", rest))
+            }
+        }
+        return arr
+    }
+
+    // ---------------- Bildschärfe (nur unsortierte Bilder) ----------------
+    fun ohneSchaerfe(): List<Pair<Long, String>> =
+        readableDatabase.rawQuery(
+            """SELECT id, path FROM images WHERE path IS NOT NULL AND id NOT IN (SELECT image_id FROM assign)
+               AND id NOT IN (SELECT image_id FROM schaerfe) ORDER BY mtime DESC""", null
+        ).use { c -> buildList { while (c.moveToNext()) add(c.getLong(0) to c.getString(1)) } }
+
+    fun anzahlOhneSchaerfe() = long(
+        """SELECT COUNT(*) FROM images WHERE path IS NOT NULL AND id NOT IN (SELECT image_id FROM assign)
+           AND id NOT IN (SELECT image_id FROM schaerfe)"""
+    )
+
+    fun schaerfeSpeichern(l: List<Pair<Long, Double>>) = tx { db ->
+        for ((id, w) in l) db.execSQL("INSERT OR REPLACE INTO schaerfe(image_id,wert) VALUES(?,?)", arrayOf<Any>(id, w))
+    }
+
+    fun schaerfeVon(id: Long): Double? =
+        readableDatabase.rawQuery("SELECT wert FROM schaerfe WHERE image_id=? AND wert>=0", arrayOf(id.toString()))
+            .use { if (it.moveToFirst()) it.getDouble(0) else null }
 
     // ---------------- Abgleich mit dem PC ----------------
     /** Was sich am Handy seit dem letzten Abgleich geändert hat. */

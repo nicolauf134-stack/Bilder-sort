@@ -9,12 +9,17 @@ import java.io.File
 
 /**
  * Kleiner Server nur innerhalb des Handys (127.0.0.1) für die Oberfläche in der App.
- * Liefert Daten und verkleinerte Bilder; Originale werden nur gelesen.
+ * Liefert Daten und verkleinerte Bilder; Originale werden nur gelesen
+ * (außer beim Löschen: dann wandert die Datei in den Papierkorb der App).
  */
 class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
     private val store = Store.get(ctx)
     private val prefs = Prefs(ctx)
     private val thumbs = File(ctx.cacheDir, "thumbs")
+
+    init {
+        Thread { Papierkorb.aufraeumen(ctx) }.start()
+    }
 
     private fun json(o: Any, status: Response.Status = Response.Status.OK): Response =
         newFixedLengthResponse(status, "application/json; charset=utf-8", o.toString())
@@ -36,16 +41,24 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
         return try {
             when {
                 uri == "/" || uri == "/index.html" -> {
-                    // Die Oberfläche bleibt unverändert; der Zusatz (Ordner löschen) wird nur angehängt.
-                    val zusatz = ctx.assets.open("ordner_loeschen.js").use { it.readBytes() }.toString(Charsets.UTF_8)
-                    val html = ctx.assets.open("index.html").use { it.readBytes() }.toString(Charsets.UTF_8)
-                        .replace("</body></html>", "<script>\n$zusatz</script></body></html>")
-                        .toByteArray(Charsets.UTF_8)
+                    val html = ctx.assets.open("index.html").use { it.readBytes() }
                     newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", ByteArrayInputStream(html), html.size.toLong())
                 }
                 uri.startsWith("/thumb/") -> thumb(uri.removePrefix("/thumb/").toLong())
                 uri.startsWith("/bild/") -> {
                     val p = store.pfad(uri.removePrefix("/bild/").toLong()) ?: return nichtGefunden()
+                    Bilder.jpeg(File(p), 1800, 88)?.let { bild(it, false) } ?: nichtGefunden()
+                }
+                uri.startsWith("/pthumb/") -> {
+                    // Vorschau im Papierkorb
+                    val id = uri.removePrefix("/pthumb/").toLong()
+                    val cache = File(thumbs, "$id.jpg")
+                    if (cache.exists()) return bild(cache.readBytes())
+                    val p = store.papierkorbPfad(id) ?: return nichtGefunden()
+                    Bilder.jpeg(File(p), 360, 78)?.let { bild(it) } ?: nichtGefunden()
+                }
+                uri.startsWith("/pbild/") -> {
+                    val p = store.papierkorbPfad(uri.removePrefix("/pbild/").toLong()) ?: return nichtGefunden()
                     Bilder.jpeg(File(p), 1800, 88)?.let { bild(it, false) } ?: nichtGefunden()
                 }
                 uri.startsWith("/cover/") -> {
@@ -90,11 +103,15 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 .put("pc", prefs.pc).put("code", prefs.code)
                 .put("bilder", store.anzahlBilder()).put("fehlend", store.anzahlFehlend())
                 .put("zugeordnet", store.anzahlZugeordnet()).put("ohne", store.anzahlOhne())
+                .put("vorschlaege", store.anzahlVorschlaege()).put("papierkorb", store.anzahlPapierkorb())
+                .put("begriffe", JSONArray(prefs.begriffe))
                 .put("import", JSONObject().put("laeuft", Importer.laeuft).put("text", Importer.text)
                     .put("fertig", Importer.fertig).put("gesamt", Importer.gesamt))
                 .put("sync", JSONObject().put("laeuft", Sync.laeuft).put("text", Sync.text)
                     .put("fertig", Sync.fertig).put("gesamt", Sync.gesamt).put("ok", Sync.zuletztOk))
                 .put("merkmale", JSONObject().put("version", prefs.merkmaleVersion).put("anzahl", store.anzahlMerkmale()))
+                .put("schaerfe", JSONObject().put("laeuft", Schaerfe.laeuft).put("fertig", Schaerfe.fertig)
+                    .put("gesamt", Schaerfe.gesamt).put("fehlt", store.anzahlOhneSchaerfe()))
             "/api/entsperren" -> JSONObject().put("ok", d.optString("pin") == prefs.pin)
             "/api/pin" -> {
                 if (d.optString("alt") != prefs.pin) throw IllegalArgumentException("Alte Geheimzahl stimmt nicht")
@@ -117,7 +134,10 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                     d.optBoolean("merkmale", false), d.optBoolean("explizit", false))
                 JSONObject().put("ok", true)
             }
-            "/api/info" -> store.info(param("id")!!.toLong(), prefs.begriffe)
+            "/api/info" -> {
+                val id = param("id")!!.toLong()
+                store.info(id, prefs.begriffe).put("schaerfe", store.schaerfeVon(id) ?: JSONObject.NULL)
+            }
             "/api/aehnlich" -> JSONObject().put("bilder", store.aehnlich(param("id")!!.toLong(), param("art") ?: "g"))
             "/api/suche" -> store.suche(param("q") ?: "", prefs.begriffe).put("alle", JSONArray(prefs.begriffe))
             "/api/textsuche" -> JSONObject().put("bilder", store.mitOrdner(Sync.pcTextsuche(ctx, param("q") ?: "")))
@@ -152,6 +172,17 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 File(ctx.filesDir, "covers/$pid.jpg").delete()
                 JSONObject().put("ok", true)
             }
+            "/api/loeschen" -> {
+                val (n, f) = Papierkorb.wegwerfen(ctx, ids(d))
+                JSONObject().put("ok", true).put("anzahl", n).put("fehler_anzahl", f)
+            }
+            "/api/wiederherstellen" -> JSONObject().put("ok", true).put("anzahl", Papierkorb.wiederherstellen(ctx, ids(d)))
+            "/api/endgueltig" -> JSONObject().put("ok", true).put("anzahl", Papierkorb.endgueltig(ctx, ids(d)))
+            "/api/papierkorb" -> {
+                Papierkorb.aufraeumen(ctx)
+                JSONObject().put("bilder", store.papierkorbListe(Papierkorb.TAGE)).put("tage", Papierkorb.TAGE)
+            }
+            "/api/schaerfe" -> { Schaerfe.start(ctx); JSONObject().put("ok", true) }
             "/api/verschieben" -> { store.verschieben(d.getLong("von"), d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
             "/api/entfernen" -> { store.entfernen(d.getLong("person"), ids(d)); JSONObject().put("ok", true) }
             "/api/hinzufuegen" -> { store.hinzufuegen(d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
