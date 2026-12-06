@@ -1,114 +1,184 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Rechner</title>
 <style>
-:root{--bg:#0f1117;--panel:#181b24;--panel2:#20242f;--line:#2a2f3d;--text:#e8eaf0;--muted:#9aa1b2;--acc:#6c8cff;--acc2:#8f6cff;--red:#ff5c6c;--green:#3ecf8e;--amber:#ffb547}
+:root{--bg:#0b0d12;--panel:#151821;--panel2:#1d212c;--line:#272c39;--text:#eef0f5;--muted:#9097a8;--acc:#6c8cff;--acc2:#a46cff;--red:#ff5c6c;--green:#3ecf8e;--amber:#ffb547;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
 input,button,select{font:inherit;color:var(--text)}
-button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:15px;cursor:pointer}
 button:active{transform:scale(.97)}
+button:disabled{opacity:.4}
 button.prim{background:linear-gradient(90deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:600}
 button.rot{color:var(--red)}
-.top{position:sticky;top:0;z-index:20;background:rgba(15,17,23,.92);backdrop-filter:blur(10px);padding:10px 12px 8px;border-bottom:1px solid #1d212b}
-.titel{display:flex;align-items:center;gap:10px;margin-bottom:8px}
-.titel h1{font-size:20px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.titel .stats{color:var(--muted);font-size:12px}
-.suche{width:100%;font-size:16px;padding:11px 14px 11px 38px;border-radius:12px;border:1px solid var(--line);background:var(--panel2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239aa1b2' stroke-width='2.4'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>") no-repeat 12px center;outline:none}
+button.voll{width:100%}
+a{color:var(--acc)}
+h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:22px 4px 10px;font-weight:600}
+.top{position:sticky;top:0;z-index:20;background:rgba(11,13,18,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px 14px 10px;border-bottom:1px solid #1a1e28}
+.titel{display:flex;align-items:center;gap:10px}
+.titel h1{font-size:21px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.titel .stats{color:var(--muted);font-size:12px;white-space:nowrap}
+.icon{width:40px;height:40px;padding:0;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:18px}
+.icon svg{width:20px;height:20px}
+.zur{width:38px;height:38px;padding:0;border-radius:12px;font-size:22px;line-height:1;flex:none}
+.suche{width:100%;font-size:16px;padding:12px 14px 12px 40px;border-radius:14px;border:1px solid var(--line);background:var(--panel2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%239097a8' stroke-width='2.4'><circle cx='11' cy='11' r='7'/><path d='M21 21l-4.3-4.3'/></svg>") no-repeat 13px center;outline:none;margin-top:10px}
 .suche:focus{border-color:var(--acc)}
-main{padding:12px 12px 150px}
+main{padding:12px 12px 170px}
+.hinweis{color:var(--muted);font-size:13px;line-height:1.5;margin:2px 2px 12px}
+.leer{color:var(--muted);text-align:center;padding:50px 20px;line-height:1.6}
+.ok{color:var(--green)}.warn{color:var(--amber)}
+/* Startseite */
+.hero{border-radius:22px;padding:20px 18px 18px;background:radial-gradient(120% 140% at 0% 0%,rgba(108,140,255,.35),transparent 60%),radial-gradient(120% 140% at 100% 100%,rgba(164,108,255,.30),transparent 55%),var(--panel);border:1px solid #2a3042}
+.hero .zahl{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.hero .unter{color:#c9cee0;font-size:14px;margin-top:6px}
+.hero .bal{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin:16px 0 8px}
+.hero .bal div{height:100%;background:linear-gradient(90deg,var(--green),#7be3b6)}
+.hero .klein{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;color:#c9cee0;font-size:12.5px}
+.hero .klein span{white-space:nowrap}
+.kacheln{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.kachel{background:var(--panel);border:1px solid #232836;border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;min-height:104px;position:relative;overflow:hidden}
+.kachel:active{transform:scale(.98)}
+.kachel .ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center}
+.kachel .ic svg{width:20px;height:20px}
+.kachel .z{font-size:24px;font-weight:700;letter-spacing:-.01em;margin-top:2px}
+.kachel .l{color:var(--muted);font-size:13px}
+.ic.b{background:rgba(108,140,255,.16);color:#9bb0ff}.ic.g{background:rgba(62,207,142,.15);color:var(--green)}
+.ic.a{background:rgba(255,181,71,.15);color:var(--amber)}.ic.r{background:rgba(255,92,108,.14);color:var(--red)}
+.ic.v{background:rgba(164,108,255,.16);color:#c3a2ff}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 10px}
+.chips.zeile{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-12px;margin-right:-12px;padding:0 12px}
+.chips.zeile::-webkit-scrollbar{display:none}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:7px 12px;font-size:13.5px;white-space:nowrap;cursor:pointer}
+.chip b{color:var(--muted);font-weight:500;margin-left:4px}
+.chip.an{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent;color:#fff;font-weight:600}
+.chip.ordner{border-color:rgba(108,140,255,.5)}
+.liste{background:var(--panel);border:1px solid #232836;border-radius:var(--r);overflow:hidden}
+.zeile2{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid #20242f;cursor:pointer}
+.zeile2:last-child{border-bottom:0}
+.zeile2:active{background:var(--panel2)}
+.zeile2 .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
+.zeile2 .ic svg{width:20px;height:20px}
+.zeile2 .t{flex:1;min-width:0}
+.zeile2 .t b{display:block;font-weight:600;font-size:15px}
+.zeile2 .t span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zeile2 .pf{color:#4a5166;font-size:20px}
+.avs{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px 4px}
+.avs::-webkit-scrollbar{display:none}
+.av{flex:none;width:68px;text-align:center;cursor:pointer}
+.av img{width:62px;height:62px;border-radius:50%;object-fit:cover;background:#2a2f3c;border:2px solid #2a2f3c;display:block;margin:0 auto 5px}
+.av span{font-size:11.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.syncz{color:var(--muted);font-size:12.5px;text-align:center;margin:18px 6px 0}
+/* Ordner */
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.card{background:var(--panel);border:1px solid #232836;border-radius:16px;padding:10px 6px 9px;text-align:center}
+.card{background:var(--panel);border:1px solid #232836;border-radius:16px;padding:12px 6px 10px;text-align:center;cursor:pointer}
 .card:active{transform:scale(.97)}
-.face{width:78px;height:78px;border-radius:50%;object-fit:cover;background:#2a2f3c;display:block;margin:0 auto 7px;border:2px solid #2a2f3c}
-.card .name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.face{width:76px;height:76px;border-radius:50%;object-fit:cover;background:#2a2f3c;display:block;margin:0 auto 8px;border:2px solid #2a2f3c}
+.card .name{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .card .n{color:var(--muted);font-size:11px;margin-top:2px}
 .card.unw{border-style:dashed}
-.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
-.ph{position:relative;aspect-ratio:1;background:#1a1e27;overflow:hidden}
-.ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}
+.card.ohne .name{color:var(--amber)}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:0 -12px}
+@media (min-width:600px){.photos{grid-template-columns:repeat(5,1fr)}.grid{grid-template-columns:repeat(5,1fr)}}
+.ph{position:relative;aspect-ratio:1;background:#161a22;overflow:hidden;cursor:pointer}
+.ph img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s;display:block}
 .ph img.ok{opacity:1}
 .ph .chk{display:none;position:absolute;top:6px;left:6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35)}
 .sel-an .ph .chk{display:block}
 .ph.sel .chk{background:var(--acc);border-color:var(--acc)}
 .ph.sel .chk::after{content:"✓";color:#fff;font-size:14px;position:absolute;left:5px;top:1px}
-.ph.sel img{opacity:.75}
+.ph.sel img{opacity:.6}
+.ph .vn,.ph .lbl{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(5,6,10,.85));color:#ffd27a;font-size:10.5px;padding:10px 5px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph .lbl{color:var(--text)}
+.ph .lbl b{color:#9fe3c2;font-weight:600;margin-right:4px}
+.ph .sch{position:absolute;top:5px;right:5px;font-size:10px;font-weight:700;padding:2px 6px;border-radius:9px;background:rgba(5,6,10,.7);display:flex;align-items:center;gap:4px}
+.ph .sch i{width:7px;height:7px;border-radius:50%;display:inline-block}
 .kopf{display:flex;align-items:center;gap:12px;margin:4px 0 14px}
-.kopf .face{width:70px;height:70px;margin:0}
+.kopf .face{width:68px;height:68px;margin:0}
 .kopf input{flex:1;min-width:0;font-size:20px;font-weight:700;background:transparent;border:1px solid transparent;border-radius:10px;padding:6px 8px}
 .kopf input:focus{border-color:var(--line);background:var(--panel2);outline:none}
 .reihe{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .reihe button{flex:1;min-width:120px}
-.leiste{position:fixed;left:0;right:0;bottom:64px;z-index:25;background:rgba(24,27,36,.97);border-top:1px solid var(--line);padding:10px 12px;display:none;gap:8px;align-items:center}
+.werkz{display:flex;gap:8px;align-items:center;margin:2px 0 12px}
+.werkz .chips{margin:0;flex:1}
+/* Aktionsleiste unten */
+.leiste{position:fixed;left:0;right:0;bottom:66px;z-index:25;background:rgba(21,24,33,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 10px;display:none;gap:6px;align-items:center}
 .leiste.an{display:flex}
-.leiste .info{color:var(--muted);font-size:13px;flex:1}
-nav{position:fixed;left:0;right:0;bottom:0;height:64px;z-index:30;background:#12151d;border-top:1px solid #1f2430;display:flex}
-nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none;font-size:11px}
-nav a b{font-size:21px;font-weight:400;line-height:1}
+.leiste .info{color:var(--muted);font-size:12.5px;flex:1;min-width:0;line-height:1.2}
+.leiste button{padding:7px 9px;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;border-radius:12px}
+.leiste button svg{width:19px;height:19px}
+nav{position:fixed;left:0;right:0;bottom:0;height:66px;z-index:30;background:rgba(14,16,22,.97);backdrop-filter:blur(12px);border-top:1px solid #1d212b;display:flex}
+nav a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);text-decoration:none;font-size:10.5px;position:relative}
+nav a svg{width:23px;height:23px}
 nav a.on{color:var(--text)}
-nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
-.hinweis{color:var(--muted);font-size:13px;line-height:1.45;margin:2px 2px 12px}
-.leer{color:var(--muted);text-align:center;padding:50px 20px;line-height:1.6}
+nav a.on svg{color:#9bb0ff;filter:drop-shadow(0 0 6px rgba(108,140,255,.7))}
+nav a .pk{position:absolute;top:7px;left:calc(50% + 6px);background:var(--red);color:#fff;font-size:9.5px;font-weight:700;border-radius:8px;padding:1px 5px;min-width:16px;text-align:center}
 /* Großansicht */
 #lb{position:fixed;inset:0;background:#000;z-index:60;display:none;align-items:center;justify-content:center}
 #lb img{max-width:100%;max-height:100%;object-fit:contain}
-#lb .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.12);border:0;font-size:20px}
-#lb .cap{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(--muted);font-size:12px}
-#lb .zu{position:absolute;bottom:44px;left:50%;transform:translateX(-50%);display:none}
-/* Suche/Zuordnen-Sheet */
-#pk{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:none;align-items:flex-end}
-#pk .box{background:var(--panel);width:100%;height:86%;border-radius:20px 20px 0 0;display:flex;flex-direction:column;border-top:1px solid var(--line)}
-#pk .griff{width:44px;height:5px;border-radius:3px;background:#3a4054;margin:8px auto 4px}
-#pk .kopfz{display:flex;gap:10px;align-items:center;padding:6px 12px 10px}
-#pk .kopfz img{width:52px;height:52px;border-radius:10px;object-fit:cover;background:#2a2f3c}
+#lb .oben{position:absolute;top:12px;left:12px;right:12px;display:flex;gap:8px;align-items:center}
+#lb .oben button{background:rgba(255,255,255,.14);border:0;border-radius:22px;padding:10px 14px;font-size:14.5px;backdrop-filter:blur(6px)}
+#lb .oben .x{margin-left:auto;width:44px;height:44px;padding:0;border-radius:50%;font-size:19px}
+#lb .unten{position:absolute;bottom:16px;left:12px;right:12px;display:flex;gap:8px;align-items:center;justify-content:center}
+#lb .unten button{background:rgba(255,255,255,.14);border:0;border-radius:22px;padding:11px 16px;backdrop-filter:blur(6px)}
+#lb .unten button.prim{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+#lb .unten button.rot{color:#ff8a96}
+#lb .cap{position:absolute;bottom:72px;left:0;right:0;text-align:center;color:#b9bfcd;font-size:12px;text-shadow:0 1px 3px #000}
+/* Auswahl-Sheet */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:none;align-items:flex-end}
+.sheet .box{background:var(--panel);width:100%;border-radius:22px 22px 0 0;border-top:1px solid var(--line)}
+#pk .box{height:86%;display:flex;flex-direction:column}
+.griff{width:44px;height:5px;border-radius:3px;background:#3a4054;margin:8px auto 6px}
+#pk .kopfz{display:flex;gap:10px;align-items:center;padding:6px 12px 2px}
+#pk .kopfz img{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#2a2f3c}
 #pk .kopfz .t{font-weight:600}
-#pk .liste{flex:1;overflow-y:auto;padding:4px 8px 20px}
-.it{display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:12px}
+#pk .pkl{flex:1;overflow-y:auto;padding:4px 8px 20px}
+.it{display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:12px;cursor:pointer}
 .it:active,.it.on{background:var(--panel2)}
 .it img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#2a2f3c}
 .it .c{margin-left:auto;color:var(--muted);font-size:12px}
 .it.neu{color:var(--green);font-weight:600}
-.it.unw{color:var(--amber)}
+.it.neu.oben{border:1px dashed rgba(62,207,142,.5);margin-bottom:6px}
+.it.vor{background:rgba(255,181,71,.10);border:1px solid rgba(255,181,71,.35)}
 .abschnitt{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em;padding:10px 8px 4px}
-/* Swipe */
-#sw{position:fixed;inset:0;bottom:64px;display:flex;flex-direction:column;padding:10px 12px 12px}
-.stapel{position:relative;flex:1;margin:6px 0 12px}
-.karte{position:absolute;inset:0;border-radius:22px;overflow:hidden;background:#151821;box-shadow:0 14px 40px rgba(0,0,0,.5);touch-action:none;will-change:transform}
+#info .box{max-height:82%;overflow-y:auto;padding:0 14px 24px}
+/* Swipen */
+#sw{position:fixed;inset:0;bottom:66px;display:flex;flex-direction:column;padding:10px 12px 12px}
+.stapel{position:relative;flex:1;margin:8px 0 12px}
+.karte{position:absolute;inset:0;border-radius:24px;overflow:hidden;background:#12151d;box-shadow:0 14px 40px rgba(0,0,0,.5);touch-action:none;will-change:transform}
 .karte img{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
 .karte.hinten{transform:scale(.95) translateY(10px);opacity:.6}
 .stempel{position:absolute;top:24px;padding:8px 14px;border:3px solid;border-radius:12px;font-weight:800;font-size:22px;letter-spacing:.05em;opacity:0;transform:rotate(-12deg)}
 .st-zu{left:20px;color:var(--green);border-color:var(--green)}
 .st-weiter{right:20px;color:var(--muted);border-color:var(--muted);transform:rotate(12deg)}
 .st-unw{left:50%;top:auto;bottom:30px;transform:translateX(-50%);color:var(--amber);border-color:var(--amber)}
-.knoepfe{display:flex;justify-content:space-around;align-items:center;gap:10px}
-.rund{width:64px;height:64px;border-radius:50%;font-size:26px;display:flex;align-items:center;justify-content:center;padding:0;background:var(--panel)}
+.knoepfe{display:flex;justify-content:space-around;align-items:center;gap:8px}
+.rund{width:62px;height:62px;border-radius:50%;font-size:24px;display:flex;align-items:center;justify-content:center;padding:0;background:var(--panel)}
 .rund.gross{width:76px;height:76px;font-size:30px;background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;color:#fff}
-.rund small{display:block}
-.klein{width:48px;height:48px;font-size:20px}
-.swinfo{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;padding:0 4px}
-.feld{background:var(--panel);border:1px solid #232836;border-radius:16px;padding:14px;margin-bottom:12px}
-.feld h3{margin:0 0 8px;font-size:16px}
-.feld input{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);margin:4px 0 8px;outline:none}
-.ok{color:var(--green)}.warn{color:var(--amber)}
-.balken{height:6px;border-radius:3px;background:#262b38;overflow:hidden;margin-top:8px}
-.balken div{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
-#toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%) translateY(20px);background:#262b38;border:1px solid #39405a;padding:11px 16px;border-radius:12px;opacity:0;transition:.22s;z-index:90;max-width:90vw;text-align:center;font-size:14px;pointer-events:none}
-#toast.an{opacity:1;transform:translateX(-50%) translateY(0)}
-/* Vorschläge */
-.ph .vn{position:absolute;left:0;right:0;bottom:0;background:rgba(10,12,18,.72);color:#ffd27a;font-size:10px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.klein{width:48px;height:48px;font-size:19px}
+.swinfo{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12.5px;padding:0 2px;gap:8px}
+.swinfo button{padding:6px 10px;font-size:12.5px}
 .vs{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:10px;background:rgba(15,17,23,.86);border:1px solid #3a4054;border-radius:16px;padding:8px 10px;backdrop-filter:blur(6px)}
-.vs img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#2a2f3c;opacity:1}
+.vs img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:#2a2f3c}
 .vs small{display:block;color:var(--amber);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
 .vs b{font-size:16px}
 .vsk{display:flex;gap:10px;margin-bottom:12px}
 .vsk button{flex:1;padding:13px 10px;font-size:16px;font-weight:600}
 .vsk .ja{background:var(--green);border:0;color:#062b1b}
 .vsk .nein{color:var(--red)}
-.it.vor{background:rgba(255,181,71,.10);border:1px solid rgba(255,181,71,.35)}
-.titel .mini{padding:7px 11px;font-size:16px}
-.it.neu.oben{border:1px dashed rgba(62,207,142,.5);margin-bottom:6px}
-/* Ordner benennen (Swipe) */
-#bn{position:fixed;inset:0;bottom:64px;display:flex;flex-direction:column;padding:10px 12px 12px;z-index:5;background:var(--bg)}
+/* Einrichten */
+.feld{background:var(--panel);border:1px solid #232836;border-radius:var(--r);padding:15px;margin-bottom:12px}
+.feld h3{margin:0 0 8px;font-size:16px}
+.feld input{width:100%;font-size:16px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);margin:4px 0 8px;outline:none}
+.feld button+button{margin-top:8px}
+.balken{height:6px;border-radius:3px;background:#262b38;overflow:hidden;margin-top:8px}
+.balken div{height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0}
+.band{background:var(--panel);border:1px solid #2a3042;border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:13px;color:#c9cee0}
+/* Toast */
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%) translateY(20px);background:#262b38;border:1px solid #39405a;padding:11px 14px;border-radius:14px;opacity:0;transition:.22s;z-index:90;max-width:92vw;text-align:center;font-size:14px;pointer-events:none;display:flex;align-items:center;gap:12px}
+#toast.an{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+#toast button{padding:6px 10px;font-size:13px;color:#9bb0ff;background:transparent;border-color:#3a4260;white-space:nowrap}
+/* Ordner benennen */
+#bn{position:fixed;inset:0;bottom:66px;display:flex;flex-direction:column;padding:10px 12px 12px;z-index:5;background:var(--bg)}
 .bnkarte{position:relative;flex:1;min-height:0;border-radius:22px;background:var(--panel);border:1px solid #232836;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y;will-change:transform}
 .bnkopf{display:flex;align-items:center;gap:12px;padding:12px}
 .bnkopf img{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#2a2f3c;border:2px solid #2a2f3c}
@@ -124,23 +194,12 @@ nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
 .bnreihe button.k{flex:0 0 46px}
 #bnvor{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 #bnvor button{padding:6px 10px;font-size:13px;border-radius:20px}
-/* Ähnliche / Infos / Suche */
-#lb .knl{position:absolute;top:12px;left:12px;display:flex;gap:8px}
-#lb .knl button{background:rgba(255,255,255,.14);border:0;border-radius:22px;padding:10px 14px;font-size:15px}
-#info{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:85;display:none;align-items:flex-end}
-#info .box{background:var(--panel);width:100%;max-height:82%;overflow-y:auto;border-radius:20px 20px 0 0;padding:6px 14px 24px;border-top:1px solid var(--line)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
-.chip{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:6px 10px;font-size:13px}
-.chip b{color:var(--muted);font-weight:500;margin-left:4px}
-.chip.ordner{border-color:rgba(108,140,255,.5)}
-.tabs{display:flex;gap:6px;margin:6px 0 10px;overflow-x:auto}
+/* Ähnliche / Infos */
+.tabs{display:flex;gap:6px;margin:6px 0 12px;overflow-x:auto}
 .tabs button{flex:1;padding:9px 6px;font-size:14px;white-space:nowrap}
 .tabs button.an{background:linear-gradient(90deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:600}
-.tabs button:disabled{opacity:.35}
-.ph .lbl{position:absolute;left:0;right:0;bottom:0;background:rgba(10,12,18,.72);font-size:10px;padding:3px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ph .lbl b{color:#9fe3c2;font-weight:600;margin-right:4px}
-.quelle{display:flex;gap:12px;align-items:center;margin:4px 0 6px}
-.quelle img{width:84px;height:84px;border-radius:12px;object-fit:cover;background:#2a2f3c}
+.quelle{display:flex;gap:12px;align-items:center;margin:4px 0 10px}
+.quelle img{width:84px;height:84px;border-radius:14px;object-fit:cover;background:#2a2f3c}
 /* Taschenrechner-Tarnung */
 #calc{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px 22px;font-family:system-ui,Roboto,sans-serif}
 #calc .anz{color:#fff;text-align:right;font-size:72px;font-weight:300;padding:0 10px 16px;white-space:nowrap;overflow:hidden;text-overflow:clip}
@@ -155,21 +214,19 @@ nav a.on b{filter:drop-shadow(0 0 6px rgba(108,140,255,.8))}
 body.gesperrt nav,body.gesperrt .leiste{display:none}
 </style></head><body>
 <div id="app"></div>
-<nav>
-<a href="#/" id="n1"><b>◉</b>Personen</a>
-<a href="#/swipe" id="n2"><b>⇆</b>Swipen</a>
-<a href="#/ohne" id="n3"><b>▦</b>Nicht zugeordnet</a>
-<a href="#/einst" id="n4"><b>⚙</b>Einrichten</a>
-</nav>
+<nav id="nav"></nav>
 <div class="leiste" id="leiste"></div>
-<div id="lb"><img id="lbimg"><div class="knl"><button onclick="lbAehnlich()">≈ Ähnliche</button><button onclick="infoAuf(lbId())">ℹ Infos</button></div><button class="x" onclick="lbZu()">✕</button><button class="prim zu" id="lbzu" onclick="lbZuordnen()">Zuordnen</button><div class="cap" id="lbcap"></div></div>
-<div id="pk" onclick="if(event.target.id==='pk')pkZu()"><div class="box">
+<div id="lb"><img id="lbimg">
+<div class="oben" id="lbo"><button id="lbaeh" onclick="lbAehnlich()">≈ Ähnliche</button><button id="lbinf" onclick="infoAuf(lbId())">ℹ Infos</button><button class="x" onclick="lbZu()">✕</button></div>
+<div class="cap" id="lbcap"></div>
+<div class="unten"><button class="rot" id="lbdel" onclick="lbLoeschen()">🗑 Löschen</button><button class="prim" id="lbzu" onclick="lbZuordnen()">Zuordnen …</button><button id="lbwh" onclick="lbWiederher()">↺ Wiederherstellen</button></div></div>
+<div id="pk" class="sheet" onclick="if(event.target.id==='pk')pkZu()"><div class="box">
 <div class="griff"></div>
 <div class="kopfz"><img id="pkimg"><div><div class="t" id="pkt">Zuordnen</div><div class="hinweis" style="margin:0" id="pkh">Ordner suchen und antippen</div></div></div>
 <div style="padding:0 12px"><input class="suche" id="pkq" placeholder="Ordner suchen oder neuen Namen eintippen …" autocomplete="off" oninput="pkRender()" onkeydown="if(event.key==='Enter'&&pkTreffer.length){pkWahl(0);event.preventDefault()}"></div>
-<div class="liste" id="pkl"></div></div></div>
+<div class="pkl" id="pkl"></div></div></div>
 <div id="toast"></div>
-<div id="info" onclick="if(event.target.id==='info')infoZu()"><div class="box" id="infobox"></div></div>
+<div id="info" class="sheet" onclick="if(event.target.id==='info')infoZu()"><div class="box" id="infobox"></div></div>
 <div id="calc"><div class="verlauf" id="cv"></div><div class="anz" id="ca">0</div><div class="tasten">
 <button class="f" onclick="rT('C')" id="cc">AC</button><button class="f" onclick="rT('±')">±</button><button class="f" onclick="rT('%')">%</button><button class="o" onclick="rT('÷')">÷</button>
 <button onclick="rT('7')">7</button><button onclick="rT('8')">8</button><button onclick="rT('9')">9</button><button class="o" onclick="rT('×')">×</button>
@@ -181,65 +238,183 @@ body.gesperrt nav,body.gesperrt .leiste{display:none}
 // ================= Grundlagen =================
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('an');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('an'),2300)}
+const fmt=n=>Number(n||0).toLocaleString('de');
+const I={
+start:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
+ordner:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+swipe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="16" rx="2" transform="rotate(8 12 11)"/><path d="M4 21h16"/></svg>',
+bilder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>',
+mehr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+stern:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"/></svg>',
+muell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6M14 11v6"/></svg>',
+stift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
+scharf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
+sync:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>',
+lupe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+auge:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+schlaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a8 8 0 1 1-9-9 6 6 0 0 0 9 9z"/></svg>',
+pfeil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+zurueck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>',
+haken:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>'
+};
+let toastFn=null;
+function toast(t,aktion,fn){const e=$('#toast');toastFn=fn||null;e.innerHTML=`<span>${esc(t)}</span>`+(aktion?`<button onclick="toastKlick()">${esc(aktion)}</button>`:'');e.classList.add('an');clearTimeout(e._t);e._t=setTimeout(()=>{e.classList.remove('an');toastFn=null},aktion?5000:2400)}
+function toastKlick(){const f=toastFn;toastFn=null;$('#toast').classList.remove('an');f&&f()}
 async function api(u,d){const r=await fetch(u,d?{method:'POST',headers:{'Content-Type':'application/json; charset=utf-8'},body:JSON.stringify(d)}:{});const j=await r.json();if(j.fehler){toast('Fehler: '+j.fehler);throw j.fehler}return j}
-let P=[],PM={},CV=0,ST={};
+let P=[],PM={},CV=0,ST={},STATUS={},ansichtNeu=()=>route();
 const cover=p=>'/cover/'+p.id+'?v='+CV;
 const benannt=p=>!/^(Person|Neu|Ordner)_\d+$/.test(p.name);
 async function laden(){const j=await api('/api/personen');P=j.personen;CV=j.cv;PM={};P.forEach(p=>PM[p.id]=p);ST=j;return j}
-function nav(n){[1,2,3,4].forEach(i=>$('#n'+i).classList.toggle('on',i===n))}
+async function status(){STATUS=await api('/api/status');navZeichnen();return STATUS}
+const NAV=[['#/','start','Start'],['#/ordner','ordner','Ordner'],['#/swipe','swipe','Swipen'],['#/ohne','bilder','Unsortiert'],['#/einst','mehr','Mehr']];
+let navAkt=1;
+function navZeichnen(){const pk=STATUS&&STATUS.papierkorb;$('#nav').innerHTML=NAV.map(([h,i,t],k)=>`<a href="${h}" class="${k+1===navAkt?'on':''}">${I[i]}${t}${k===4&&pk?`<span class="pk">${pk>99?'99+':pk}</span>`:''}</a>`).join('')}
+function nav(n){navAkt=n;navZeichnen()}
 function leiste(html){const l=$('#leiste');if(html){l.innerHTML=html;l.classList.add('an')}else{l.classList.remove('an');l.innerHTML=''}}
-let zuletzt=JSON.parse(localStorage.getItem('zuletzt')||'[]');
-function merke(id){zuletzt=[id,...zuletzt.filter(x=>x!==id)].slice(0,10);localStorage.setItem('zuletzt',JSON.stringify(zuletzt))}
+let zuletzt=[];try{zuletzt=JSON.parse(localStorage.getItem('zuletzt')||'[]')}catch(e){}
+function merke(id){zuletzt=[id,...zuletzt.filter(x=>x!==id)].slice(0,12);try{localStorage.setItem('zuletzt',JSON.stringify(zuletzt))}catch(e){}}
+function lsGet(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function kopfzeile(titel,stats,zurueckKnopf,rechts){return `<div class="top"><div class="titel">${zurueckKnopf?'<button class="zur" onclick="history.back()">‹</button>':''}<h1>${titel}</h1>${stats?`<span class="stats">${stats}</span>`:''}${rechts||''}</div></div>`}
+function schaerfeFarbe(s){return s>=60?'var(--green)':s>=30?'var(--amber)':'var(--red)'}
+function schaerfeBadge(b){return b.s!=null?`<span class="sch"><i style="background:${schaerfeFarbe(b.s)}"></i>${Math.round(b.s)}</span>`:''}
+function schaerfeText(s){return s>=60?'scharf':s>=30?'etwas unscharf':'unscharf'}
 
-// ================= Personen =================
-let suchText='';
-async function zeigePersonen(){nav(1);leiste(null);await laden();
-const ohneP=P.filter(p=>!p.unwichtig);
-$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Personen</h1><span class="stats">${ohneP.length} Ordner · ${ST.zugeordnet.toLocaleString('de')} Bilder</span>${P.some(p=>!p.unwichtig&&!benannt(p))?`<button class="mini" onclick="location.hash='#/benennen'" title="Unbenannte Ordner der Reihe nach benennen">✎ ${P.filter(p=>!p.unwichtig&&!benannt(p)).length}</button>`:''}<button class="mini" onclick="location.hash='#/suche'" title="Bilder nach Merkmalen suchen">🔍</button><button class="mini" onclick="syncStart({})" title="Mit PC synchronisieren">⟳</button></div>
-<input class="suche" id="ps" placeholder="Ordner suchen …" value="${esc(suchText)}" oninput="suchText=this.value;renderPersonen()"></div><main id="pm"></main>`;renderPersonen()}
-function renderPersonen(){const q=suchText.trim().toLowerCase();
+// ================= Startseite =================
+async function zeigeStart(){nav(1);leiste(null);ansichtNeu=zeigeStart;const [s]=await Promise.all([status(),laden()]);if(location.hash&&location.hash!=='#/')return;
+const ordner=P.filter(p=>!p.unwichtig);const unben=ordner.filter(p=>!benannt(p)).length;
+const anteil=s.bilder?Math.round(s.zugeordnet*100/s.bilder):0;
+const gross=[...ordner].sort((a,b)=>b.anzahl-a.anzahl).slice(0,12);
+const zul=zuletzt.map(i=>PM[i]).filter(p=>p&&!p.unwichtig).slice(0,10);
+const begr=s.begriffe||[];
+const av=p=>`<div class="av" onclick="location.hash='#/p/${p.id}'"><img loading="lazy" src="${cover(p)}"><span>${esc(p.name)}</span></div>`;
+$('#app').innerHTML=kopfzeile('Galerie','',false,`<button class="icon" onclick="syncStart({})" title="Mit PC synchronisieren">${I.sync}</button>`)+`<main>
+<div class="hero" onclick="location.hash='#/ohne'"><div class="zahl">${fmt(s.bilder)}</div><div class="unter">Fotos in der App</div>
+<div class="bal"><div style="width:${anteil}%"></div></div><div class="klein"><span>${fmt(s.zugeordnet)} in Ordnern (${anteil} %)</span><span>${fmt(s.ohne)} unsortiert</span></div></div>
+<div class="kacheln">
+<div class="kachel" onclick="location.hash='#/ordner'"><div class="ic b">${I.ordner}</div><div class="z">${fmt(ordner.length)}</div><div class="l">Ordner</div></div>
+<div class="kachel" onclick="location.hash='#/ohne'"><div class="ic a">${I.bilder}</div><div class="z">${fmt(s.ohne)}</div><div class="l">Unsortiert</div></div>
+<div class="kachel" onclick="location.hash='#/swipe'"><div class="ic v">${I.stern}</div><div class="z">${fmt(s.vorschlaege)}</div><div class="l">⭐ Vorschläge zum Swipen</div></div>
+<div class="kachel" onclick="location.hash='#/papierkorb'"><div class="ic r">${I.muell}</div><div class="z">${fmt(s.papierkorb)}</div><div class="l">Papierkorb</div></div>
+</div>
+<h2>Suchen</h2>
+<input class="suche" style="margin-top:0" id="startq" placeholder="${begr.length?'z. B. Brille, Strand, Lächeln …':'Ordner oder Merkmal suchen …'}" enterkeyhint="search" onkeydown="if(event.key==='Enter'){startSuche(this.value)}">
+${begr.length?`<div class="chips zeile">${begr.map(t=>`<span class="chip" onclick="startSuche('${esc(t).replace(/'/g,'')}')">${esc(t)}</span>`).join('')}</div>`:'<div class="hinweis" style="margin-top:8px">Die Suche nach Merkmalen (Brille, Strand, Zahnspange …) gibt es, sobald der PC die Merkmale berechnet hat: <a href="#/einst">Mehr → Merkmale</a>.</div>'}
+<h2>Schnellzugriff</h2>
+<div class="liste">
+<div class="zeile2" onclick="location.hash='#/swipe'"><div class="ic v">${I.swipe}</div><div class="t"><b>Swipen & zuordnen</b><span>${fmt(s.ohne)} unsortiert · ${fmt(s.vorschlaege)} mit ⭐ Vorschlag</span></div><span class="pf">›</span></div>
+<div class="zeile2" onclick="lsSet('ohneSort','scharf');location.hash='#/ohne'"><div class="ic g">${I.scharf}</div><div class="t"><b>Unsortierte nach Schärfe</b><span>Scharfe zuerst – Unscharfe schnell finden und löschen</span></div><span class="pf">›</span></div>
+${unben?`<div class="zeile2" onclick="location.hash='#/benennen'"><div class="ic a">${I.stift}</div><div class="t"><b>Ordner benennen</b><span>${unben} Ordner noch ohne Namen</span></div><span class="pf">›</span></div>`:''}
+<div class="zeile2" onclick="syncStart({})"><div class="ic b">${I.sync}</div><div class="t"><b>Mit PC synchronisieren</b><span id="startsync">${esc((s.sync&&s.sync.text)||'Gleicht Ordner, Zuordnungen und Vorschläge ab')}</span></div><span class="pf">›</span></div>
+</div>
+${zul.length?`<h2>Zuletzt benutzt</h2><div class="avs">${zul.map(av).join('')}</div>`:''}
+${gross.length?`<h2>Größte Ordner</h2><div class="avs">${gross.map(av).join('')}<div class="av" onclick="location.hash='#/ordner'"><img style="background:var(--panel2)" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 62 62'><text x='31' y='39' font-size='22' text-anchor='middle' fill='%239097a8'>›</text></svg>"><span>Alle</span></div></div>`:''}
+${!s.bilder?'<div class="leer">Noch keine Bilder in der App.<br><a href="#/einst">Unter „Mehr“ einrichten</a></div>':''}
+</main>`;window.scrollTo(0,0)}
+function startSuche(t){t=(t||'').trim();if(!t)return;const p=P.find(x=>!x.unwichtig&&x.name.toLowerCase()===t.toLowerCase());
+if(p&&!(STATUS.begriffe||[]).some(b=>b.toLowerCase()===t.toLowerCase())){location.hash='#/p/'+p.id;return}
+if(!(STATUS.begriffe||[]).length){suchText=t;location.hash='#/ordner';return}
+sucheText=t;sucheKI=false;if(location.hash==='#/suche')zeigeSuche();else location.hash='#/suche'}
+
+// ================= Ordner =================
+let suchText='',ordnerSort=lsGet('ordnerSort','gross');
+async function zeigeOrdner(){nav(2);leiste(null);ansichtNeu=zeigeOrdner;await laden();
+const ord=P.filter(p=>!p.unwichtig);const unben=ord.filter(p=>!benannt(p)).length;
+$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Ordner</h1><span class="stats">${ord.length} Ordner · ${fmt(ST.zugeordnet)} Bilder</span>${unben?`<button class="icon" onclick="location.hash='#/benennen'" title="Unbenannte Ordner benennen">${I.stift}</button>`:''}</div>
+<input class="suche" id="ps" placeholder="Ordner suchen …" value="${esc(suchText)}" oninput="suchText=this.value;renderOrdner()"></div><main>
+<div class="chips" style="margin-top:0">${[['gross','Größte'],['name','A–Z'],['unben','Ohne Namen zuerst']].map(([k,n])=>`<span class="chip ${ordnerSort===k?'an':''}" onclick="ordnerSort='${k}';lsSet('ordnerSort','${k}');zeigeOrdner()">${n}</span>`).join('')}</div>
+<div id="pm"></div></main>`;renderOrdner()}
+function renderOrdner(){const q=suchText.trim().toLowerCase();const el=$('#pm');if(!el)return;
 let L=P.filter(p=>p.name.toLowerCase().includes(q));
-L.sort((a,b)=>(a.unwichtig-b.unwichtig)||(benannt(b)-benannt(a))||(b.anzahl-a.anzahl));
-if(!P.length){$('#pm').innerHTML=`<div class="leer">Noch keine Ordner.<br>Unter <b>Einrichten</b> die Sortierung vom PC übernehmen.</div>`;return}
-if(!L.length){$('#pm').innerHTML=`<div class="leer">Kein Ordner gefunden.</div>`;return}
-$('#pm').innerHTML='<div class="grid">'+L.map(p=>`<div class="card ${p.unwichtig?'unw':''}" onclick="location.hash='#/p/${p.id}'"><img class="face" loading="lazy" src="${cover(p)}"><div class="name">${p.unwichtig?'🗑 ':''}${esc(p.name)}</div><div class="n">${p.anzahl} Bilder</div></div>`).join('')+'</div>'}
+L.sort((a,b)=>(a.unwichtig-b.unwichtig)||(ordnerSort==='name'?a.name.localeCompare(b.name,'de',{numeric:true}):ordnerSort==='unben'?(benannt(a)-benannt(b))||(b.anzahl-a.anzahl):(b.anzahl-a.anzahl)));
+if(!P.length){el.innerHTML=`<div class="leer">Noch keine Ordner.<br>Unter <b>Mehr</b> die Sortierung vom PC übernehmen.</div>`;return}
+if(!L.length){el.innerHTML=`<div class="leer">Kein Ordner gefunden.</div>`;return}
+el.innerHTML='<div class="grid">'+L.map(p=>`<div class="card ${p.unwichtig?'unw':''} ${!p.unwichtig&&!benannt(p)?'ohne':''}" onclick="location.hash='#/p/${p.id}'"><img class="face" loading="lazy" src="${cover(p)}"><div class="name">${p.unwichtig?'💤 ':''}${esc(p.name)}</div><div class="n">${fmt(p.anzahl)} Bilder</div></div>`).join('')+'</div>'}
 
 // ================= Einzelner Ordner =================
 let aktuell=[],auswahl=false,aktPid=null;
-async function zeigePerson(id){nav(1);aktPid=id;auswahl=false;leiste(null);if(!PM[id])await laden();const p=PM[id];if(!p){location.hash='#/';return}
+async function zeigePerson(id){nav(2);aktPid=id;auswahl=false;leiste(null);ansichtNeu=()=>zeigePerson(id);if(!PM[id])await laden();const p=PM[id];if(!p){location.replace('#/ordner');return}
 const j=await api('/api/person?id='+id);aktuell=j.bilder;lbModus='person';
-$('#app').innerHTML=`<div class="top"><div class="titel"><button onclick="history.back()" style="padding:8px 12px">‹</button><h1>${esc(p.name)}</h1><span class="stats">${j.bilder.length} Bilder</span></div></div><main>
+$('#app').innerHTML=kopfzeile(esc(p.name),fmt(j.bilder.length)+' Bilder',true)+`<main>
 <div class="kopf"><img class="face" src="${cover(p)}"><input id="pn" value="${esc(p.name)}" onkeydown="if(event.key==='Enter'){this.blur()}" onchange="umbenennen(${id})"></div>
-<div class="reihe"><button onclick="zusammenWaehlen(${id})">⇄ Zusammenführen mit …</button><button id="selb" onclick="auswahlUmschalten()">☐ Bilder auswählen</button></div>
-${p.unwichtig?'<div class="hinweis">Bilder, die du beim Swipen als unwichtig markiert hast. Auswählen → „Zurück“ legt sie wieder zu „Nicht zugeordnet“.</div>':''}
-<div class="photos" id="photos">`+j.bilder.map((b,i)=>`<div class="ph" data-id="${b.id}" onclick="phTipp(this,${i})"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')+`</div>${j.bilder.length?'':'<div class="leer">Keine Bilder in diesem Ordner.</div>'}</main>`;window.scrollTo(0,0)}
-function phTipp(el,i){if(auswahl){el.classList.toggle('sel');selInfo()}else lbAuf(i)}
+<div class="reihe"><button onclick="zusammenWaehlen(${id})">⇄ Zusammenführen</button><button id="selb" onclick="auswahlUmschalten()">☐ Auswählen</button></div>
+${p.unwichtig?'<div class="hinweis">Bilder, die du beim Swipen als unwichtig markiert hast. Auswählen → „Zurück“ legt sie wieder zu „Unsortiert“.</div>':''}
+<div class="photos" id="photos">`+j.bilder.map(b=>`<div class="ph" data-id="${b.id}" onclick="phTipp(this)"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span></div>`).join('')+`</div>${j.bilder.length?'':'<div class="leer">Keine Bilder in diesem Ordner.</div>'}
+<div style="margin-top:26px"><button class="rot voll" onclick="ordnerLoeschen(${id})">🗑 Ordner löschen</button><div class="hinweis" style="text-align:center;margin-top:8px">Löscht nur den Ordner – die Bilder bleiben erhalten.</div></div></main>`;window.scrollTo(0,0)}
+function phTipp(el){if(auswahl||el.parentElement.classList.contains('sel-an')){el.classList.toggle('sel');selInfo()}else lbAufId(+el.dataset.id)}
 function gewaehlt(){return [...document.querySelectorAll('.ph.sel')].map(e=>+e.dataset.id)}
 function selInfo(){const n=gewaehlt().length;const i=$('#selinfo');if(i)i.textContent=n+' ausgewählt'}
-function auswahlUmschalten(){auswahl=!auswahl;$('#photos').classList.toggle('sel-an',auswahl);$('#selb').textContent=auswahl?'✓ Fertig':'☐ Bilder auswählen';
+function knopf(ic,t,fn,kl){return `<button class="${kl||''}" onclick="${fn}">${I[ic]||''}${t}</button>`}
+function auswahlUmschalten(){auswahl=!auswahl;$('#photos').classList.toggle('sel-an',auswahl);$('#selb').textContent=auswahl?'✓ Fertig':'☐ Auswählen';
 if(!auswahl){document.querySelectorAll('.ph.sel').forEach(e=>e.classList.remove('sel'));leiste(null);return}
 const unw=PM[aktPid]&&PM[aktPid].unwichtig;
-leiste(`<span class="info" id="selinfo">0 ausgewählt</span><button onclick="verschiebenWaehlen()">Verschieben …</button><button class="rot" onclick="entfernen()">${unw?'Zurück':'Entfernen'}</button>`)}
+leiste(`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('pfeil','Verschieben','verschiebenWaehlen()')}${knopf('zurueck',unw?'Zurück':'Entfernen','entfernen()')}${knopf('muell','Löschen','personLoeschen()','rot')}`)}
 async function umbenennen(id){const n=$('#pn').value.trim();if(!n||n===PM[id].name)return;const j=await api('/api/umbenennen',{id,name:n});toast('Umbenannt in „'+j.name+'“');await laden()}
 function zusammenWaehlen(id){picker({titel:'Zusammenführen',hinweis:`Alle Bilder von „${PM[id].name}“ in diesen Ordner:`,bild:cover(PM[id]),ausser:id,keineNeue:true},async z=>{if(!confirm(`„${PM[id].name}“ mit „${PM[z].name}“ zusammenführen?`))return;await api('/api/zusammen',{von:id,nach:z});toast('Zusammengeführt');await laden();location.replace('#/p/'+z)})}
 function verschiebenWaehlen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}
 picker({titel:'Verschieben',hinweis:ids.length+' Bild(er) verschieben nach:',bild:'/thumb/'+ids[0],ausser:aktPid},async(z,neu)=>{if(neu){await api('/api/neue_person',{name:neu,bilder:ids});await api('/api/entfernen',{person:aktPid,bilder:ids})}else await api('/api/verschieben',{von:aktPid,nach:z,bilder:ids});toast(ids.length+' Bild(er) verschoben');zeigePerson(aktPid)})}
-async function entfernen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/entfernen',{person:aktPid,bilder:ids});toast(ids.length+' Bild(er) → Nicht zugeordnet');zeigePerson(aktPid)}
+async function entfernen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/entfernen',{person:aktPid,bilder:ids});toast(ids.length+' Bild(er) → Unsortiert');zeigePerson(aktPid)}
+function personLoeschen(){loeschen(gewaehlt(),ids=>{entferneAusAnsicht(ids);selInfo()})}
+async function ordnerLoeschen(id){const p=PM[id];if(!p)return;
+if(!confirm(`Ordner „${p.name}“ löschen?\n\nNur der Ordner wird gelöscht – die ${p.anzahl} Bilder bleiben erhalten. Bilder, die in keinem anderen Ordner liegen, erscheinen danach wieder unter „Unsortiert“.`))return;
+await api('/api/ordner_loeschen',{id});toast('Ordner „'+p.name+'“ gelöscht – Bilder bleiben erhalten');await laden();location.replace('#/ordner')}
 
-// ================= Nicht zugeordnet (Raster) =================
-let ohneSeite=0;const PRO=180;let ohneAlle=[];
-async function zeigeOhne(){nav(3);auswahl=true;lbModus='ohne';await laden();const j=await api('/api/ohne');ohneAlle=j.bilder;renderOhne()}
-function renderOhne(){aktuell=ohneAlle.slice(ohneSeite*PRO,(ohneSeite+1)*PRO);const seiten=Math.max(1,Math.ceil(ohneAlle.length/PRO));if(ohneSeite>=seiten)ohneSeite=seiten-1;
-$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Nicht zugeordnet</h1><span class="stats">${ohneAlle.length.toLocaleString('de')} Bilder</span></div></div><main>
-<div class="hinweis">Antippen zum Auswählen, dann unten „Zuordnen“. Schneller geht's mit <b>Swipen</b> unten in der Leiste. ⭐ = Vorschlag vom PC (steht vorne).</div>
-<div class="reihe"><button class="prim" onclick="location.hash='#/swipe'">⇆ Jetzt swipen</button></div>
-<div class="photos sel-an" id="photos">`+aktuell.map((b,i)=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span>${vorP(b)?`<span class="vn">⭐ ${esc(vorP(b).name)}</span>`:''}</div>`).join('')+`</div>
-<div class="reihe" style="margin-top:14px;justify-content:center">${ohneSeite>0?`<button onclick="ohneSeite--;renderOhne();scrollTo(0,0)">‹ Zurück</button>`:''}<span class="hinweis" style="align-self:center;margin:0">Seite ${ohneSeite+1}/${seiten}</span>${ohneSeite+1<seiten?`<button onclick="ohneSeite++;renderOhne();scrollTo(0,0)">Weiter ›</button>`:''}</div>
-${ohneAlle.length?'':'<div class="leer">Alles zugeordnet! 🎉</div>'}</main>`;
-leiste(`<span class="info" id="selinfo">0 ausgewählt</span><button onclick="ohneAnsehen()">🔍</button><button onclick="ohneUnwichtig()">🗑</button><button class="prim" onclick="ohneZuordnen()">Zuordnen …</button>`)}
-function ohneAnsehen(){const ids=gewaehlt();const i=ids.length?aktuell.findIndex(b=>b.id===ids[0]):0;if(aktuell.length)lbAuf(Math.max(0,i))}
+// ================= Löschen / Papierkorb =================
+async function loeschen(ids,fertig){if(!ids.length){toast('Erst Bilder antippen');return}
+const j=await api('/api/loeschen',{bilder:ids});
+if(j.fehler_anzahl)toast(`${j.anzahl} gelöscht, ${j.fehler_anzahl} nicht möglich (Speicherzugriff erlaubt?)`);
+else toast(`${j.anzahl===1?'1 Bild':j.anzahl+' Bilder'} im Papierkorb`,'Rückgängig',async()=>{await api('/api/wiederherstellen',{bilder:ids});toast('Wiederhergestellt');status();ansichtNeu()});
+status();fertig&&fertig(ids)}
+function entferneAusAnsicht(ids){
+if(lbModus==='ohne'){ohneAlle=ohneAlle.filter(x=>!ids.includes(x.id));renderOhne();return}
+if(lbModus==='swipe'){swList=swList.filter(x=>!ids.includes(x.id));if(swPos>swList.length)swPos=swList.length;swRender();return}
+aktuell=aktuell.filter(x=>!ids.includes(x.id));ids.forEach(i=>document.querySelectorAll(`.ph[data-id="${i}"]`).forEach(e=>e.remove()))}
+async function zeigePapierkorb(){nav(5);auswahl=true;lbModus='papierkorb';ansichtNeu=zeigePapierkorb;const j=await api('/api/papierkorb');aktuell=j.bilder;status();
+$('#app').innerHTML=kopfzeile('Papierkorb',fmt(j.bilder.length)+' Bilder',true)+`<main>
+<div class="hinweis">Gelöschte Bilder liegen hier <b>${j.tage} Tage</b> und werden danach endgültig vom Handy gelöscht. Am PC bleiben sie immer erhalten. Antippen zum Auswählen, dann unten „Ansehen“, „Zurück“ (wiederherstellen) oder „Endgültig“.</div>
+${j.bilder.length?`<div class="reihe"><button onclick="pkAlle()">Alle auswählen</button><button class="rot" onclick="pkLeeren()">Papierkorb leeren</button></div>`:''}
+<div class="photos sel-an" id="photos">`+j.bilder.map(b=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/pthumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span><span class="lbl">noch ${b.rest} ${b.rest===1?'Tag':'Tage'}</span></div>`).join('')+`</div>
+${j.bilder.length?'':'<div class="leer">Der Papierkorb ist leer.</div>'}</main>`;
+leiste(j.bilder.length?`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('auge','Ansehen','pkAnsehen()')}${knopf('zurueck','Zurück','pkWiederher()')}${knopf('muell','Endgültig','pkEndgueltig()','rot')}`:null);window.scrollTo(0,0)}
+function pkAlle(){const a=document.querySelectorAll('#photos .ph');const alle=[...a].every(e=>e.classList.contains('sel'));a.forEach(e=>e.classList.toggle('sel',!alle));selInfo()}
+function pkAnsehen(){const ids=gewaehlt();if(aktuell.length)lbAufId(ids.length?ids[0]:aktuell[0].id)}
+async function pkWiederher(ids){ids=ids||gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}const j=await api('/api/wiederherstellen',{bilder:ids});toast(j.anzahl+' wiederhergestellt');zeigePapierkorb()}
+async function pkEndgueltig(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}
+if(!confirm(`${ids.length} Bild(er) endgültig vom Handy löschen?\nDas lässt sich nicht rückgängig machen. (Am PC bleiben sie erhalten.)`))return;await api('/api/endgueltig',{bilder:ids});toast('Endgültig gelöscht');zeigePapierkorb()}
+async function pkLeeren(){if(!confirm(`Alle ${aktuell.length} Bilder im Papierkorb endgültig vom Handy löschen?\nDas lässt sich nicht rückgängig machen. (Am PC bleiben sie erhalten.)`))return;await api('/api/endgueltig',{bilder:aktuell.map(b=>b.id)});toast('Papierkorb geleert');zeigePapierkorb()}
+
+// ================= Unsortiert =================
+let ohneSeite=0;const PRO=150;let ohneAlle=[],ohneSort=lsGet('ohneSort','vor'),schTimer=null;
+const SORTEN=[['vor','⭐ Vorschläge'],['neu','Neueste'],['scharf','Schärfste'],['unscharf','Unschärfste']];
+async function zeigeOhne(){nav(4);auswahl=true;lbModus='ohne';ansichtNeu=zeigeOhne;ohneSort=lsGet('ohneSort','vor');await laden();const [j,s]=await Promise.all([api('/api/ohne'),status()]);ohneAlle=j.bilder;
+ohneAlle.forEach((b,i)=>b.o=i);sortiereOhne();
+if(ohneSort.includes('scharf')&&s.schaerfe&&s.schaerfe.fehlt>0&&!s.schaerfe.laeuft){try{await api('/api/schaerfe',{})}catch(e){}}
+renderOhne();schaerfePoll()}
+function sortiereOhne(){const k=ohneSort,f=b=>b.s==null?-1:b.s;
+if(k==='vor')ohneAlle.sort((a,b)=>a.o-b.o);else if(k==='neu')ohneAlle.sort((a,b)=>(b.t||0)-(a.t||0));
+else if(k==='scharf')ohneAlle.sort((a,b)=>f(b)-f(a));else ohneAlle.sort((a,b)=>(a.s==null)-(b.s==null)||f(a)-f(b))}
+function ohneSortieren(k){ohneSort=k;lsSet('ohneSort',k);ohneSeite=0;sortiereOhne();renderOhne();if(k.includes('scharf')&&STATUS.schaerfe&&STATUS.schaerfe.fehlt>0&&!STATUS.schaerfe.laeuft)api('/api/schaerfe',{}).then(()=>schaerfePoll(true)).catch(()=>{})}
+function schaerfeBand(){const s=STATUS.schaerfe;if(!s||(!s.laeuft&&!s.fehlt))return '';
+if(s.laeuft)return `<div class="band">◎ Schärfe wird berechnet … ${fmt(s.fertig)} / ${fmt(s.gesamt)}<div class="balken"><div style="width:${s.gesamt?Math.round(s.fertig*100/s.gesamt):0}%"></div></div></div>`;
+return `<div class="band">Für ${fmt(s.fehlt)} Bilder fehlt noch die Schärfe. <a href="#" onclick="api('/api/schaerfe',{}).then(()=>schaerfePoll(true));return false">Jetzt berechnen</a></div>`}
+function schaerfePoll(sofort){clearInterval(schTimer);if(!sofort&&!(STATUS.schaerfe&&STATUS.schaerfe.laeuft))return;
+schTimer=setInterval(async()=>{if(location.hash!=='#/ohne'){clearInterval(schTimer);return}let s;try{s=await status()}catch(e){clearInterval(schTimer);return}
+const b=$('#schband');if(b)b.innerHTML=schaerfeBand();if(!s.schaerfe.laeuft){clearInterval(schTimer);const j=await api('/api/ohne');ohneAlle=j.bilder;ohneAlle.forEach((x,i)=>x.o=i);sortiereOhne();renderOhne()}},2000)}
+function renderOhne(){const seiten=Math.max(1,Math.ceil(ohneAlle.length/PRO));if(ohneSeite>=seiten)ohneSeite=seiten-1;aktuell=ohneAlle.slice(ohneSeite*PRO,(ohneSeite+1)*PRO);
+const nv=ohneAlle.filter(b=>vorP(b)).length;
+$('#app').innerHTML=kopfzeile('Unsortiert',fmt(ohneAlle.length)+' Bilder',false,`<button class="icon" onclick="location.hash='#/swipe'" title="Swipen">${I.swipe}</button>`)+`<main>
+<div class="chips" style="margin-top:0">${SORTEN.map(([k,n])=>`<span class="chip ${ohneSort===k?'an':''}" onclick="ohneSortieren('${k}')">${n}</span>`).join('')}</div>
+<div id="schband">${schaerfeBand()}</div>
+<div class="hinweis">Antippen zum Auswählen. ${nv?`⭐ ${fmt(nv)} Bilder haben einen Vorschlag – am schnellsten mit <a href="#/swipe">Swipen</a>.`:''} Die Zahl oben rechts ist die Schärfe (0–100).</div>
+<div class="reihe"><button onclick="ohneAlleWahl()">Alle auf dieser Seite</button></div>
+<div class="photos sel-an" id="photos">`+aktuell.map(b=>`<div class="ph" data-id="${b.id}" onclick="this.classList.toggle('sel');selInfo()"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')"><span class="chk"></span>${schaerfeBadge(b)}${vorP(b)?`<span class="vn">⭐ ${esc(vorP(b).name)}</span>`:''}</div>`).join('')+`</div>
+<div class="reihe" style="margin-top:14px;justify-content:center;align-items:center">${ohneSeite>0?`<button onclick="ohneSeite--;renderOhne();scrollTo(0,0)">‹ Zurück</button>`:''}<span class="hinweis" style="margin:0;flex:none;text-align:center">Seite ${ohneSeite+1} / ${seiten}</span>${ohneSeite+1<seiten?`<button onclick="ohneSeite++;renderOhne();scrollTo(0,0)">Weiter ›</button>`:''}</div>
+${ohneAlle.length?'':'<div class="leer">Alles sortiert! 🎉</div>'}</main>`;
+leiste(`<span class="info" id="selinfo">0 ausgewählt</span>${knopf('auge','Ansehen','ohneAnsehen()')}${knopf('schlaf','Unwichtig','ohneUnwichtig()')}${knopf('muell','Löschen','ohneLoeschen()','rot')}${knopf('ordner','Zuordnen','ohneZuordnen()','prim')}`)}
+function ohneAlleWahl(){const a=document.querySelectorAll('#photos .ph');const alle=[...a].every(e=>e.classList.contains('sel'));a.forEach(e=>e.classList.toggle('sel',!alle));selInfo()}
+function ohneAnsehen(){const ids=gewaehlt();if(aktuell.length)lbAufId(ids.length?ids[0]:aktuell[0].id)}
 async function ohneUnwichtig(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}await api('/api/unwichtig',{bilder:ids});toast(ids.length+' → Unwichtig');ohneWeg(ids)}
+function ohneLoeschen(){loeschen(gewaehlt(),ids=>ohneWeg(ids))}
 function ohneZuordnen(){const ids=gewaehlt();if(!ids.length){toast('Erst Bilder antippen');return}const v=vorP(ohneAlle.find(b=>b.id===ids[0]));zuordnen(ids,()=>ohneWeg(ids),null,v&&v.id)}
 function ohneWeg(ids){ohneAlle=ohneAlle.filter(b=>!ids.includes(b.id));renderOhne()}
 
@@ -267,22 +442,29 @@ toast('→ '+name);await laden();fertig&&fertig(ziel)})}
 
 // ================= Großansicht =================
 let lbI=0,lbModus='person';
-function lbAuf(i){lbI=i;lbZeig();$('#lbzu').style.display=lbModus==='ohne'?'block':'none';$('#lb').style.display='flex'}
-function lbZeig(){const b=aktuell[lbI];if(!b)return;$('#lbimg').src='/bild/'+b.id;$('#lbcap').textContent=(lbI+1)+' / '+aktuell.length;[lbI+1,lbI-1].forEach(k=>{if(aktuell[k])new Image().src='/bild/'+aktuell[k].id})}
+function lbAufId(id){const i=aktuell.findIndex(b=>b.id===id);if(i>=0)lbAuf(i)}
+function lbAuf(i){lbI=i;const pk=lbModus==='papierkorb';$('#lbzu').style.display=lbModus==='ohne'?'':'none';$('#lbdel').style.display=pk?'none':'';$('#lbwh').style.display=pk?'':'none';
+$('#lbaeh').style.display=pk?'none':'';$('#lbinf').style.display=pk?'none':'';lbZeig();$('#lb').style.display='flex'}
+function lbZeig(){const b=aktuell[lbI];if(!b)return;const pre=lbModus==='papierkorb'?'/pbild/':'/bild/';$('#lbimg').src=pre+b.id;
+$('#lbcap').textContent=(lbI+1)+' / '+aktuell.length+(b.s!=null?` · Schärfe ${Math.round(b.s)} (${schaerfeText(b.s)})`:'');[lbI+1,lbI-1].forEach(k=>{if(aktuell[k])new Image().src=pre+aktuell[k].id})}
 function lbNav(d){if(!aktuell.length)return;lbI=(lbI+d+aktuell.length)%aktuell.length;lbZeig()}
 function lbZu(){$('#lb').style.display='none'}
-function lbZuordnen(){const b=aktuell[lbI];if(!b)return;const v=vorP(b);zuordnen([b.id],()=>{ohneAlle=ohneAlle.filter(x=>x.id!==b.id);aktuell=aktuell.filter(x=>x.id!==b.id);if(!aktuell.length){lbZu();renderOhne();return}if(lbI>=aktuell.length)lbI=0;lbZeig();renderOhne()},null,v&&v.id)}
+function lbNachEntfernen(id){aktuell=aktuell.filter(x=>x.id!==id);if(!aktuell.length){lbZu();return}if(lbI>=aktuell.length)lbI=0;lbZeig()}
+function lbZuordnen(){const b=aktuell[lbI];if(!b)return;const v=vorP(b);zuordnen([b.id],()=>{ohneAlle=ohneAlle.filter(x=>x.id!==b.id);const pos=lbI;renderOhne();lbI=Math.min(pos,aktuell.length-1);if(!aktuell.length){lbZu();return}lbZeig()},null,v&&v.id)}
+async function lbLoeschen(){const b=aktuell[lbI];if(!b)return;const pos=lbI,modus=lbModus;
+await loeschen([b.id],ids=>{if(modus==='swipe'){lbZu();entferneAusAnsicht(ids);return}entferneAusAnsicht(ids);if(modus==='ohne'){lbI=Math.min(pos,aktuell.length-1);if(!aktuell.length)lbZu();else lbZeig()}else{lbI=pos;if(!aktuell.length)lbZu();else{if(lbI>=aktuell.length)lbI=0;lbZeig()}}})}
+async function lbWiederher(){const b=aktuell[lbI];if(!b)return;await api('/api/wiederherstellen',{bilder:[b.id]});toast('Wiederhergestellt');lbZu();zeigePapierkorb()}
 (()=>{let x0=null;const lb=$('#lb');lb.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});lb.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>50)lbNav(dx<0?1:-1);x0=null})})();
 
 // ================= Swipen =================
 let swList=[],swPos=0,swVerlauf=[];
-async function zeigeSwipe(){nav(2);leiste(null);await laden();const j=await api('/api/ohne');swList=j.bilder;swPos=0;swVerlauf=[];
-$('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ ja · ← nein/weiter · ↑ unwichtig</span></div><div class="stapel" id="stapel"></div><div id="vsk"></div>
+async function zeigeSwipe(){nav(3);leiste(null);ansichtNeu=zeigeSwipe;await laden();const j=await api('/api/ohne');swList=j.bilder;swPos=0;swVerlauf=[];
+$('#app').innerHTML=`<div id="sw"><div class="swinfo"><span id="swn"></span><span>→ ja · ← weiter · ↑ unwichtig</span><button class="rot" onclick="swLoeschen()">🗑 Löschen</button></div><div class="stapel" id="stapel"></div><div id="vsk"></div>
 <div class="knoepfe"><button class="rund klein" onclick="swRueck()" title="Rückgängig">↶</button><button class="rund" onclick="swAktion('weiter')" title="Weiter">✕</button>
-<button class="rund gross" onclick="swAktion('zu')" title="Zuordnen">★</button><button class="rund" onclick="swAktion('unw')" title="Unwichtig">🗑</button><button class="rund klein" onclick="swGross()" title="Groß">⤢</button></div></div>`;
+<button class="rund gross" onclick="swAktion('zu')" title="Zuordnen">★</button><button class="rund" onclick="swAktion('unw')" title="Unwichtig">💤</button><button class="rund klein" onclick="swGross()" title="Groß ansehen">⤢</button></div></div>`;
 swRender()}
-function swRender(){const st=$('#stapel');if(!st)return;$('#swn').textContent=swList.length?`noch ${(swList.length-swPos).toLocaleString('de')} Bilder`:'';
-if(swPos>=swList.length){$('#vsk').innerHTML='';st.innerHTML=`<div class="leer">${swList.length?'Durch! Alle Bilder angesehen.<br><br><button onclick="zeigeSwipe()">Nochmal von vorn</button>':'Keine nicht zugeordneten Bilder. 🎉'}</div>`;return}
+function swRender(){const st=$('#stapel');if(!st)return;$('#swn').textContent=swList.length?`noch ${fmt(Math.max(0,swList.length-swPos))}`:'';
+if(swPos>=swList.length){$('#vsk').innerHTML='';st.innerHTML=`<div class="leer">${swList.length?'Durch! Alle Bilder angesehen.<br><br><button onclick="zeigeSwipe()">Nochmal von vorn</button>':'Keine unsortierten Bilder. 🎉'}</div>`;return}
 const b=swList[swPos],n=swList[swPos+1],v=vorP(b);
 st.innerHTML=(n?`<div class="karte hinten"><img src="/bild/${n.id}"></div>`:'')+`<div class="karte" id="karte"><img src="/bild/${b.id}"><div class="stempel st-zu">${v?'PASST':'ZUORDNEN'}</div><div class="stempel st-weiter">${v?'PASST NICHT':'WEITER'}</div><div class="stempel st-unw">UNWICHTIG</div>${v?`<div class="vs"><img src="${cover(v)}"><div><small>⭐ Vorschlag · ${Math.round(b.vorschlag.sim*100)} %</small><b>${esc(v.name)}</b></div></div>`:''}</div>`;
 $('#vsk').innerHTML=v?`<div class="vsk"><button class="nein" onclick="swAktion('nein')">✗ Passt nicht</button><button class="ja" onclick="swAktion('passt')">✓ Passt</button></div>`:'';
@@ -295,48 +477,59 @@ k.querySelector('.st-zu').style.opacity=Math.max(0,Math.min(1,dx/110));k.querySe
 k.addEventListener('touchend',()=>{an=false;k.style.transition='transform .25s';
 const hv=!!vorP(swList[swPos]);if(dx>110)swAktion(hv?'passt':'zu');else if(dx<-110)swAktion(hv?'nein':'weiter');else if(dy<-130&&Math.abs(dx)<90)swAktion('unw');else{k.style.transform='';k.querySelectorAll('.stempel').forEach(s=>s.style.opacity=0)}})}
 function swWeg(richtung){const k=$('#karte');if(!k)return Promise.resolve();k.style.transition='transform .28s, opacity .28s';
-k.style.transform=richtung==='rechts'?'translate(130%,0) rotate(18deg)':richtung==='links'?'translate(-130%,0) rotate(-18deg)':'translate(0,-130%)';k.style.opacity='0';return new Promise(r=>setTimeout(r,260))}
+k.style.transform=richtung==='rechts'?'translate(130%,0) rotate(18deg)':richtung==='links'?'translate(-130%,0) rotate(-18deg)':richtung==='unten'?'translate(0,130%)':'translate(0,-130%)';k.style.opacity='0';return new Promise(r=>setTimeout(r,260))}
 function swZurueckSchnappen(){const k=$('#karte');if(!k)return;k.style.transition='transform .25s';k.style.transform='';k.style.opacity='1';k.querySelectorAll('.stempel').forEach(s=>s.style.opacity=0)}
 async function swAktion(a){const b=swList[swPos];if(!b)return;
 if(a==='weiter'){await swWeg('links');swVerlauf.push({id:b.id,a:'weiter'});swPos++;swRender()}
-else if(a==='unw'){await swWeg('oben');const j=await api('/api/unwichtig',{bilder:[b.id]});swVerlauf.push({id:b.id,a:'unw',ziel:j.id});swPos++;toast('🗑 Unwichtig');swRender()}
+else if(a==='unw'){await swWeg('oben');const j=await api('/api/unwichtig',{bilder:[b.id]});swVerlauf.push({id:b.id,a:'unw',ziel:j.id});swPos++;toast('💤 Unwichtig');swRender()}
 else if(a==='passt'){const v=vorP(b);if(!v)return;await swWeg('rechts');await api('/api/hinzufuegen',{nach:v.id,bilder:[b.id]});merke(v.id);swVerlauf.push({id:b.id,a:'zu',ziel:v.id});swPos++;toast('✓ → '+v.name);swRender()}
 else if(a==='nein'){const v=vorP(b);if(!v)return;await swWeg('links');await api('/api/ablehnen',{bild:b.id,person:v.id});swVerlauf.push({id:b.id,a:'nein',obj:b,vs:b.vorschlag});delete b.vorschlag;swPos++;swRender()}
 else if(a==='zu'){const k=$('#karte');if(k){k.style.transition='transform .2s';k.style.transform='translate(40px,0) rotate(3deg)'}
 const v=vorP(b);zuordnen([b.id],async z=>{await swWeg('rechts');swVerlauf.push({id:b.id,a:'zu',ziel:z});swPos++;swRender()},()=>swZurueckSchnappen(),v&&v.id)}}
+async function swLoeschen(){const b=swList[swPos];if(!b)return;await swWeg('unten');lbModus='swipe';
+const j=await api('/api/loeschen',{bilder:[b.id]});if(j.fehler_anzahl){toast('Löschen nicht möglich (Speicherzugriff erlaubt?)');swZurueckSchnappen();return}
+swVerlauf.push({id:b.id,a:'del',obj:b});swList.splice(swPos,1);status();toast('🗑 Im Papierkorb','Rückgängig',()=>swRueck());swRender()}
 async function swRueck(){const v=swVerlauf.pop();if(!v){toast('Nichts rückgängig zu machen');return}
+if(v.a==='del'){await api('/api/wiederherstellen',{bilder:[v.id]});swList.splice(swPos,0,v.obj);status();toast('↶ Wiederhergestellt');swRender();return}
 if(v.a==='nein'){await api('/api/ablehnen_zurueck',{bild:v.id,person:v.vs.person,sim:v.vs.sim});v.obj.vorschlag=v.vs}
 if(v.a!=='weiter'&&v.a!=='nein'&&v.ziel)await api('/api/entfernen',{person:v.ziel,bilder:[v.id]});
-swPos=Math.max(0,swPos-1);if(swList[swPos].id!==v.id){swList.splice(swPos,0,{id:v.id})}toast('↶ Rückgängig');swRender()}
+swPos=Math.max(0,swPos-1);if(!swList[swPos]||swList[swPos].id!==v.id){swList.splice(swPos,0,v.obj||{id:v.id})}toast('↶ Rückgängig');swRender()}
 function swGross(){const b=swList[swPos];if(!b)return;aktuell=[b];lbModus='swipe';lbAuf(0)}
 
-// ================= Einrichten =================
+// ================= Mehr / Einrichten =================
 let einstTimer=null;
-async function zeigeEinst(){nav(4);leiste(null);const s=await api('/api/status');
-$('#app').innerHTML=`<div class="top"><div class="titel"><h1>Einrichten</h1></div></div><main>
-<div class="feld"><h3>1. Speicherzugriff</h3>${s.zugriff?'<div class="ok">✓ Erlaubt</div>':'<div class="hinweis">Nötig, damit die App deine (auch versteckten) Bilder lesen kann.</div><button class="prim" onclick="Android.zugriffAnfragen()">Zugriff erlauben</button>'}</div>
-<div class="feld"><h3>2. Bilder-Ordner auf dem Handy</h3><div class="hinweis">Wo liegen deine Fotos? z. B. <b>.privacy_safe/picture</b> (🔒 = versteckt, steht oben in der Liste). Die Bilder werden nur gelesen.</div>
+async function zeigeEinst(){nav(5);leiste(null);ansichtNeu=zeigeEinst;const s=await status();
+$('#app').innerHTML=kopfzeile('Mehr','',false)+`<main>
+<div class="liste" style="margin-bottom:12px">
+<div class="zeile2" onclick="location.hash='#/papierkorb'"><div class="ic r">${I.muell}</div><div class="t"><b>Papierkorb</b><span>${fmt(s.papierkorb)} Bilder · werden nach 30 Tagen endgültig gelöscht</span></div><span class="pf">›</span></div>
+<div class="zeile2" onclick="location.hash='#/benennen'"><div class="ic a">${I.stift}</div><div class="t"><b>Ordner benennen</b><span>Unbenannte Ordner der Reihe nach benennen</span></div><span class="pf">›</span></div>
+</div>
+<div class="feld"><h3>Stand</h3><div class="hinweis" style="margin:0">${fmt(s.bilder)} Bilder in der App · ${fmt(s.zugeordnet)} in Ordnern · ${fmt(s.ohne)} unsortiert · ${fmt(s.papierkorb)} im Papierkorb${s.fehlend?` · <span class="warn">${s.fehlend} fehlen noch</span> <button onclick="importStart(true)" style="padding:6px 10px">Fehlende vom PC laden</button>`:''}</div></div>
+<div class="feld"><h3>Mit PC synchronisieren</h3><div class="hinweis">Gleicht in <b>beide Richtungen</b> ab: Umbenennen, Zuordnen, Verschieben, Zusammenführen, gelöschte Ordner und neue Ordner. Bei Widersprüchen gewinnt die neuere Änderung. Dabei kommen auch die ⭐ Vorschläge vom PC. (Passiert auch automatisch beim Öffnen, wenn der PC erreichbar ist.)</div>
+<button class="prim voll" onclick="syncStart({})">⟳ Jetzt synchronisieren</button>
+<div id="syncinfo" style="margin-top:10px">${s.sync&&s.sync.text?`<div class="hinweis" style="margin:0">${esc(s.sync.text)}</div>`:''}</div></div>
+<div class="feld"><h3>Am PC sortieren lassen</h3><div class="hinweis">Diese Aufgaben erledigt das PC-Programm. Danach einmal synchronisieren.</div>
+<button class="voll" onclick="if(confirm('Am PC alle Gesichter, die zu keinem bestehenden Ordner passen, nach Ähnlichkeit in neue Ordner (Neu_001 …) packen? Bestehende Ordner bleiben, wie sie sind.'))syncStart({rest:true})">Übrige ähnliche Gesichter in neue Ordner packen</button>
+<button class="voll" onclick="if(confirm('Am PC alle nicht zugeordneten Bilder (auch ohne Gesicht) nach Zahnspange und Rauchen durchsuchen? Treffer kommen in die Ordner „Zahnspange“ und „Rauchen“. Dauert einige Minuten – die App kann dabei offen bleiben.'))syncStart({kategorien:true})">🏷 Kategorien suchen (Zahnspange, Rauchen)</button>
+<button class="voll" onclick="if(confirm('Am PC alle NICHT zugeordneten Bilder nach Nacktheit durchsuchen und Treffer in den abgetrennten Ordner „Explizit“ legen? Bilder, die schon in einem Ordner sind, bleiben unberührt. Explizite Bilder erscheinen nicht bei „≈ Ähnliche“ und in der Suche.'))syncStart({explizit:true})">🔞 Explizit trennen</button></div>
+<div class="feld"><h3>Merkmale & ähnliche Bilder</h3><div class="hinweis">Der PC berechnet für jedes Bild Fingerabdrücke für <b>Gesamtbild, Person, Zähne und Augen</b> und erkennt Merkmale (Brille, Lächeln, Strand …). Danach gibt es bei jedem Foto „≈ Ähnliche“ und „ℹ Infos“ sowie die Suche auf der Startseite. Der erste Durchlauf dauert <b>einmalig mehrere Stunden</b>, der PC muss dabei an bleiben.</div>
+<div class="hinweis" style="margin:0 2px 8px">In der App: ${s.merkmale&&s.merkmale.anzahl?`<span class="ok">✓ ${fmt(s.merkmale.anzahl)} Bilder mit Merkmalen</span>`:'noch keine Merkmale geladen'}</div>
+<button class="prim voll" onclick="if(confirm('Am PC die Merkmale aller Bilder berechnen? Einmalig mehrere Stunden – der PC und das PC-Programm müssen so lange laufen. Danach in der App einmal synchronisieren.'))syncStart({merkmale:true})">🧠 Merkmale am PC berechnen</button>
+<button class="voll" onclick="pcMerkmale()">Fortschritt am PC anzeigen</button><div id="pcm" style="margin-top:8px"></div></div>
+<div class="feld"><h3>Bildschärfe</h3><div class="hinweis">Die Schärfe der unsortierten Bilder wird direkt auf dem Handy gemessen (0 = sehr unscharf, 100 = sehr scharf). ${s.schaerfe&&s.schaerfe.fehlt?`Noch offen: ${fmt(s.schaerfe.fehlt)} Bilder.`:'<span class="ok">✓ Alle unsortierten Bilder gemessen.</span>'}</div>
+${s.schaerfe&&s.schaerfe.fehlt?`<button class="voll" onclick="api('/api/schaerfe',{}).then(()=>{toast('Schärfe wird berechnet …');zeigeEinst()})">◎ Schärfe jetzt berechnen</button>`:''}${s.schaerfe&&s.schaerfe.laeuft?`<div class="hinweis" style="margin-top:8px">⟳ läuft: ${fmt(s.schaerfe.fertig)} / ${fmt(s.schaerfe.gesamt)}</div>`:''}</div>
+<div class="feld"><h3>Speicherzugriff</h3>${s.zugriff?'<div class="ok">✓ Erlaubt</div>':'<div class="hinweis">Nötig, damit die App deine (auch versteckten) Bilder lesen und gelöschte Bilder in den Papierkorb legen kann.</div><button class="prim voll" onclick="Android.zugriffAnfragen()">Zugriff erlauben</button>'}</div>
+<div class="feld"><h3>Bilder-Ordner auf dem Handy</h3><div class="hinweis">Wo liegen deine Fotos? z. B. <b>.privacy_safe/picture</b> (🔒 = versteckt, steht oben in der Liste). Die Bilder werden nur gelesen.</div>
 ${s.quellen.map(q=>`<div class="it"><span>📁 ${esc(q.replace(/^\/storage\/emulated\/0/,'Interner Speicher'))}</span><button class="c rot" style="padding:6px 10px" onclick="quelleWeg(${esc(JSON.stringify(q))})">✕</button></div>`).join('')||'<div class="warn">Noch kein Ordner gewählt.</div>'}
 <button onclick="Android.ordnerWaehlen()" style="margin-top:8px">＋ Ordner wählen</button></div>
-<div class="feld"><h3>3. Vom PC übernehmen</h3><div class="hinweis">Am PC das Bild-Sortierer-Programm starten. Adresse und Code stehen im schwarzen Fenster. Übernommen werden alle Ordner, Namen und Zuordnungen. Fehlende Bilder werden vom PC geladen.</div>
+<div class="feld"><h3>Vom PC übernehmen</h3><div class="hinweis">Am PC das Bild-Sortierer-Programm starten. Adresse und Code stehen im schwarzen Fenster. Übernommen werden alle Ordner, Namen und Zuordnungen. Fehlende Bilder werden vom PC geladen.</div>
 <input id="pc" placeholder="PC-Adresse, z. B. 192.168.178.20:8765" value="${esc(s.pc)}" inputmode="url"><input id="code" placeholder="Code" value="${esc(s.code)}" inputmode="numeric">
-<button class="prim" onclick="importStart(false)" style="width:100%">⇣ Sortierung vom PC übernehmen</button>
+<button class="prim voll" onclick="importStart(false)">⇣ Sortierung vom PC übernehmen</button>
 ${s.bilder?'<div class="hinweis" style="margin-top:8px">⚠ Übernehmen ersetzt die Sortierung in der App durch die vom PC.</div>':''}
 <div id="imp" style="margin-top:10px"></div></div>
-<div class="feld"><h3>4. Mit PC synchronisieren</h3><div class="hinweis">Gleicht in <b>beide Richtungen</b> ab: Umbenennen, Zuordnen, Verschieben, Zusammenführen und neue Ordner – egal ob am Handy oder am PC gemacht. Bei Widersprüchen gewinnt die neuere Änderung. Dabei kommen auch die ⭐ Vorschläge vom PC. (Passiert auch automatisch beim Öffnen, wenn der PC erreichbar ist.)</div>
-<button class="prim" onclick="syncStart({})" style="width:100%">⟳ Jetzt synchronisieren</button>
-<button onclick="if(confirm('Am PC alle Gesichter, die zu keinem bestehenden Ordner passen, nach Ähnlichkeit in neue Ordner (Neu_001 …) packen? Bestehende Ordner bleiben, wie sie sind.'))syncStart({rest:true})" style="width:100%;margin-top:8px">Übrige ähnliche Gesichter in neue Ordner packen</button>
-<button onclick="if(confirm('Am PC alle nicht zugeordneten Bilder (auch ohne Gesicht) nach Zahnspange und Rauchen durchsuchen? Treffer kommen in die Ordner „Zahnspange“ und „Rauchen“. Dauert einige Minuten – die App kann dabei offen bleiben.'))syncStart({kategorien:true})" style="width:100%;margin-top:8px">🏷 Kategorien suchen (Zahnspange, Rauchen)</button>
-<button onclick="if(confirm('Am PC alle NICHT zugeordneten Bilder nach Nacktheit durchsuchen und Treffer in den abgetrennten Ordner „Explizit“ legen? Bilder, die schon in einem Ordner sind, bleiben unberührt. Explizite Bilder erscheinen nicht bei „≈ Ähnliche“ und in der Suche.'))syncStart({explizit:true})" style="width:100%;margin-top:8px">🔞 Explizit trennen</button>
-<div id="syncinfo" style="margin-top:10px">${s.sync&&s.sync.text?`<div class="hinweis" style="margin:0">${esc(s.sync.text)}</div>`:''}</div></div>
-<div class="feld"><h3>5. Merkmale & ähnliche Bilder</h3><div class="hinweis">Der PC berechnet für jedes Bild Fingerabdrücke für <b>Gesamtbild, Person, Zähne und Augen</b> und erkennt Merkmale (Brille, Lächeln, Strand …). Danach gibt es bei jedem Foto „≈ Ähnliche“ und „ℹ Infos“ sowie die 🔍 Suche. Der erste Durchlauf dauert <b>einmalig mehrere Stunden</b>, der PC muss dabei an bleiben.</div>
-<div class="hinweis" style="margin:0 2px 8px">In der App: ${s.merkmale&&s.merkmale.anzahl?`<span class="ok">✓ ${s.merkmale.anzahl.toLocaleString('de')} Bilder mit Merkmalen</span>`:'noch keine Merkmale geladen'}</div>
-<button class="prim" onclick="if(confirm('Am PC die Merkmale aller Bilder berechnen? Einmalig mehrere Stunden – der PC und das PC-Programm müssen so lange laufen. Danach in der App einmal synchronisieren.'))syncStart({merkmale:true})" style="width:100%">🧠 Merkmale am PC berechnen</button>
-<button onclick="pcMerkmale()" style="width:100%;margin-top:8px">Fortschritt am PC anzeigen</button><div id="pcm" style="margin-top:8px"></div></div>
 <div class="feld"><h3>Taschenrechner-Geheimzahl</h3><div class="hinweis">Die App sieht aus wie ein Taschenrechner. Geheimzahl eintippen und <b>=</b> drücken öffnet die Galerie. Beim Verlassen sperrt sie sich wieder.</div>
 <input id="pinalt" placeholder="Bisherige Geheimzahl" inputmode="numeric" type="password"><input id="pinneu" placeholder="Neue Geheimzahl (4–10 Ziffern)" inputmode="numeric" type="password">
-<button onclick="pinAendern()" style="width:100%">Geheimzahl ändern</button></div>
-<div class="feld"><h3>Stand</h3><div class="hinweis" style="margin:0">${s.bilder.toLocaleString('de')} Bilder in der App · ${s.zugeordnet.toLocaleString('de')} in Ordnern · ${s.ohne.toLocaleString('de')} nicht zugeordnet${s.fehlend?` · <span class="warn">${s.fehlend} fehlen noch</span> <button onclick="importStart(true)" style="padding:6px 10px">Fehlende vom PC laden</button>`:''}</div></div>
+<button class="voll" onclick="pinAendern()">Geheimzahl ändern</button></div>
 </main>`;importAnzeige(s.import)}
 async function pcMerkmale(){const e=$('#pcm');e.innerHTML='<div class="hinweis">Frage den PC …</div>';const j=await api('/api/pc_merkmale');
 e.innerHTML=`<div class="${j.laeuft?'hinweis':'ok'}" style="font-size:14px">${j.laeuft?'⟳ ':''}${esc(j.text||(j.version?'Fertig berechnet – einmal synchronisieren.':'Noch nicht gestartet.'))}</div>${j.laeuft&&j.gesamt?`<div class="balken"><div style="width:${Math.round(j.fertig*100/j.gesamt)}%"></div></div>`:''}`}
@@ -352,18 +545,18 @@ function importPoll(){clearInterval(einstTimer);einstTimer=setInterval(async()=>
 
 // ================= Ordner benennen (Swipe) =================
 let bnListe=[],bnPos=0,bnVerlauf=[];
-async function zeigeBenennen(){nav(1);leiste(null);await laden();
+async function zeigeBenennen(){nav(2);leiste(null);ansichtNeu=zeigeBenennen;await laden();
 bnListe=P.filter(p=>!p.unwichtig&&!benannt(p)).sort((a,b)=>b.anzahl-a.anzahl).map(p=>p.id);bnPos=0;bnVerlauf=[];
-$('#app').innerHTML=`<div id="bn"><div class="swinfo"><span id="bnn"></span><span>← überspringen · → speichern</span></div><div id="bnplatz" style="flex:1;min-height:0;display:flex;flex-direction:column;margin-top:6px"></div></div>`;bnRender()}
+$('#app').innerHTML=`<div id="bn"><div class="swinfo"><button class="zur" onclick="history.back()">‹</button><span id="bnn"></span><span>← überspringen · → speichern</span></div><div id="bnplatz" style="flex:1;min-height:0;display:flex;flex-direction:column;margin-top:6px"></div></div>`;bnRender()}
 async function bnRender(){const pl=$('#bnplatz');if(!pl)return;
 while(bnPos<bnListe.length&&!PM[bnListe[bnPos]])bnPos++;
 $('#bnn').textContent=bnListe.length?`${Math.min(bnPos+1,bnListe.length)} / ${bnListe.length} unbenannt`:'';
-if(bnPos>=bnListe.length){pl.innerHTML=`<div class="leer">${bnListe.length?'Fertig! Alle unbenannten Ordner durch. 🎉':'Alle Ordner haben schon einen Namen. 🎉'}<br><br><button onclick="location.hash='#/'">Zu den Personen</button>${bnVerlauf.length?' <button onclick="bnZurueck()">↶ Zurück</button>':''}</div>`;return}
+if(bnPos>=bnListe.length){pl.innerHTML=`<div class="leer">${bnListe.length?'Fertig! Alle unbenannten Ordner durch. 🎉':'Alle Ordner haben schon einen Namen. 🎉'}<br><br><button onclick="location.hash='#/ordner'">Zu den Ordnern</button>${bnVerlauf.length?' <button onclick="bnZurueck()">↶ Zurück</button>':''}</div>`;return}
 const p=PM[bnListe[bnPos]];
 pl.innerHTML=`<div class="bnein"><input id="bnname" placeholder="Wer ist das? Namen hier eintippen …" autocomplete="off" oninput="bnTipp()" onkeydown="if(event.key==='Enter'){event.preventDefault();bnSpeichern()}"><button class="prim" onclick="bnSpeichern()">✓</button></div>
 <div id="bnvor"></div>
 <div class="bnkarte" id="bnk"><div class="bnkopf"><img src="${cover(p)}"><div><div class="t">${p.anzahl} Bilder · bisher</div><div class="alt">${esc(p.name)}</div></div></div><div class="bngrid" id="bng"></div></div>
-<div class="bnreihe" style="margin-top:8px;flex:none"><button class="k" onclick="bnZurueck()">↶</button><button onclick="bnWeiter()">Überspringen</button><button onclick="bnZusammen()">⇄ Gleiche wie …</button><button class="k" onclick="bnUnwichtig()">🗑</button></div>`;
+<div class="bnreihe" style="margin-top:8px;flex:none"><button class="k" onclick="bnZurueck()">↶</button><button onclick="bnWeiter()">Überspringen</button><button onclick="bnZusammen()">⇄ Gleiche wie …</button><button class="k" onclick="bnUnwichtig()">💤</button></div>`;
 bnZiehen($('#bnk'));
 const j=await api('/api/person?id='+p.id);const g=$('#bng');if(g&&PM[bnListe[bnPos]]===p)g.innerHTML=j.bilder.slice(0,9).map(b=>`<img loading="lazy" src="/thumb/${b.id}">`).join('')}
 function bnTipp(){const q=$('#bnname').value.trim().toLowerCase();const e=$('#bnvor');if(!q){e.innerHTML='';return}
@@ -378,7 +571,7 @@ function bnZusammen(){const p=PM[bnListe[bnPos]];if(!p)return;picker({titel:'Gle
 async function bnUnwichtig(){const p=PM[bnListe[bnPos]];if(!p)return;const j=await api('/api/personen');const u=j.personen.find(x=>x.unwichtig);
 if(!confirm(`Alle ${p.anzahl} Bilder von „${p.name}“ nach „Unwichtig“ verschieben?`))return;
 await bnWeg('oben');if(u)await api('/api/zusammen',{von:p.id,nach:u.id});else{const r=await api('/api/person?id='+p.id);await api('/api/unwichtig',{bilder:r.bilder.map(b=>b.id)});await api('/api/zusammen',{von:p.id,nach:(await api('/api/personen')).personen.find(x=>x.unwichtig).id})}
-bnVerlauf.push({a:'zus'});toast('🗑 Unwichtig');await laden();bnPos++;bnRender()}
+bnVerlauf.push({a:'zus'});toast('💤 Unwichtig');await laden();bnPos++;bnRender()}
 async function bnWeiter(){await bnWeg('links');bnVerlauf.push({a:'weiter'});bnPos++;bnRender()}
 async function bnZurueck(){const v=bnVerlauf.pop();if(!v){toast('Nichts rückgängig zu machen');return}
 if(v.a==='zus'){toast('Zusammenführen lässt sich hier nicht rückgängig machen');bnVerlauf.push(v);return}
@@ -393,39 +586,41 @@ k.addEventListener('touchend',()=>{an=false;k.style.transition='transform .22s';
 const ARTEN=[['z','Zähne'],['p','Person'],['a','Augen'],['g','Gesamt']];
 function lbId(){const b=aktuell[lbI];return b&&b.id}
 function lbAehnlich(){const id=lbId();if(!id)return;lbZu();location.hash='#/aehnlich/'+id+'/'}
-function kachel(b,i,mitAnteil){return `<div class="ph" onclick="lbModus='aehnlich';lbAuf(${i})"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')">${(mitAnteil||b.ordner)?`<span class="lbl">${mitAnteil?`<b>${Math.round(b.s*100)} %</b>`:''}${esc(b.ordner||'')}</span>`:''}</div>`}
-async function zeigeAehnlich(id,art){nav(0);leiste(null);if(!P.length)await laden();
+function kachel(b,mitAnteil){return `<div class="ph" data-id="${b.id}" onclick="lbModus='aehnlich';lbAufId(${b.id})"><img loading="lazy" src="/thumb/${b.id}" onload="this.classList.add('ok')">${(mitAnteil||b.ordner)?`<span class="lbl">${mitAnteil?`<b>${Math.round(b.s*100)} %</b>`:''}${esc(b.ordner||'')}</span>`:''}</div>`}
+async function zeigeAehnlich(id,art){nav(0);leiste(null);ansichtNeu=()=>zeigeAehnlich(id,art);if(!P.length)await laden();
 const inf=await api('/api/info?id='+id);
 if(!art)art=inf.anzahl.z?'z':inf.anzahl.p?'p':'g';
-const j=inf.vorhanden?await api(`/api/aehnlich?id=${id}&art=${art}`):{bilder:[]};aktuell=j.bilder;lbModus='aehnlich';
-$('#app').innerHTML=`<div class="top"><div class="titel"><button onclick="history.back()" style="padding:8px 12px">‹</button><h1>Ähnliche Bilder</h1></div></div><main>
-<div class="quelle"><img src="/thumb/${id}" onclick="aktuell=[{id:${id}}];lbModus='aehnlich';lbAuf(0)"><div><div class="hinweis" style="margin:0">${inf.ordner.map(o=>esc(o.name)).join(', ')||'nicht zugeordnet'}</div>${inf.zaehne?'<div class="ok" style="font-size:13px">✓ Zähne gut sichtbar</div>':''}<button onclick="infoAuf(${id})" style="margin-top:6px;padding:6px 10px">ℹ Infos</button></div></div>
+const j=inf.vorhanden?await api(`/api/aehnlich?id=${id}&art=${art}`):{bilder:[]};aktuell=j.bilder.map(b=>({id:b.id,ordner:b.ordner,a:b.s}));lbModus='aehnlich';
+$('#app').innerHTML=kopfzeile('Ähnliche Bilder','',true)+`<main>
+<div class="quelle"><img src="/thumb/${id}" onclick="aktuell=[{id:${id}}];lbModus='aehnlich';lbAuf(0)"><div><div class="hinweis" style="margin:0">${inf.ordner.map(o=>esc(o.name)).join(', ')||'unsortiert'}</div>${inf.zaehne?'<div class="ok" style="font-size:13px">✓ Zähne gut sichtbar</div>':''}<button onclick="infoAuf(${id})" style="margin-top:6px;padding:6px 10px">ℹ Infos</button></div></div>
 <div class="tabs">${ARTEN.map(([k,n])=>`<button class="${k===art?'an':''}" ${inf.anzahl[k]?'':'disabled'} onclick="location.replace('#/aehnlich/${id}/${k}')">${n}</button>`).join('')}</div>
-${!inf.vorhanden?'<div class="leer">Für dieses Bild gibt es noch keine Merkmale.<br>Unter <b>Einrichten → 5.</b> am PC berechnen lassen und synchronisieren.</div>':
+${!inf.vorhanden?'<div class="leer">Für dieses Bild gibt es noch keine Merkmale.<br>Unter <b>Mehr → Merkmale</b> am PC berechnen lassen und synchronisieren.</div>':
 art==='z'&&!inf.anzahl.z?'<div class="leer">Auf diesem Bild sind keine Zähne gut genug zu sehen.</div>':
 `<div class="hinweis">${art==='z'?'Gebisse, die diesem am ähnlichsten sehen – nur Bilder mit gut sichtbaren Zähnen.':art==='a'?'Augenpartien, die dieser am ähnlichsten sehen.':art==='p'?'Gesichter, die diesem am ähnlichsten sehen (oft dieselbe Person).':'Bilder mit ähnlichem Motiv/Gesamteindruck.'} Die Prozentzahl zeigt die Ähnlichkeit.</div>
-<div class="photos">${j.bilder.map((b,i)=>kachel(b,i,true)).join('')}</div>${j.bilder.length?'':'<div class="leer">Keine ähnlichen Bilder gefunden.</div>'}`}</main>`;window.scrollTo(0,0)}
+<div class="photos">${j.bilder.map(b=>kachel(b,true)).join('')}</div>${j.bilder.length?'':'<div class="leer">Keine ähnlichen Bilder gefunden.</div>'}`}</main>`;window.scrollTo(0,0)}
 async function infoAuf(id){if(!id)return;const j=await api('/api/info?id='+id);
-$('#infobox').innerHTML=`<div class="griff" style="width:44px;height:5px;border-radius:3px;background:#3a4054;margin:8px auto 10px"></div>
-<div class="quelle"><img src="/thumb/${id}"><div><b>Infos</b><div class="hinweis" style="margin:2px 0">${j.vorhanden?(j.zaehne?'✓ Zähne gut sichtbar':'Zähne nicht gut sichtbar'):'Noch keine Merkmale (am PC berechnen lassen)'}</div></div></div>
-<div class="abschnitt">Ordner</div><div class="chips">${j.ordner.map(o=>`<span class="chip ordner" onclick="infoZu();location.hash='#/p/${o.id}'">${esc(o.name)}</span>`).join('')||'<span class="hinweis">nicht zugeordnet</span>'}</div>
-<div class="abschnitt">Erkannte Merkmale</div><div class="chips">${j.tags.map(t=>`<span class="chip" onclick="infoZu();sucheText='${esc(t.name).replace(/'/g,'')}';location.hash='#/suche';if(location.hash==='#/suche')zeigeSuche()">${esc(t.name)}<b>${t.p} %</b></span>`).join('')||'<span class="hinweis">keine</span>'}</div>
+$('#infobox').innerHTML=`<div class="griff"></div>
+<div class="quelle"><img src="/thumb/${id}"><div><b>Infos</b><div class="hinweis" style="margin:2px 0">${j.vorhanden?(j.zaehne?'✓ Zähne gut sichtbar':'Zähne nicht gut sichtbar'):'Noch keine Merkmale (am PC berechnen lassen)'}</div>${j.schaerfe!=null?`<div class="hinweis" style="margin:2px 0">Schärfe: <b style="color:${schaerfeFarbe(j.schaerfe)}">${Math.round(j.schaerfe)}</b> (${schaerfeText(j.schaerfe)})</div>`:''}</div></div>
+<div class="abschnitt">Ordner</div><div class="chips">${j.ordner.map(o=>`<span class="chip ordner" onclick="infoZu();lbZu();location.hash='#/p/${o.id}'">${esc(o.name)}</span>`).join('')||'<span class="hinweis">unsortiert</span>'}</div>
+<div class="abschnitt">Erkannte Merkmale</div><div class="chips">${j.tags.map(t=>`<span class="chip" onclick="infoZu();lbZu();startSuche('${esc(t.name).replace(/'/g,'')}')">${esc(t.name)}<b>${t.p} %</b></span>`).join('')||'<span class="hinweis">keine</span>'}</div>
 <div class="reihe">${ARTEN.map(([k,n])=>`<button ${j.anzahl[k]?'':'disabled'} onclick="infoZu();lbZu();location.hash='#/aehnlich/${id}/${k}'">≈ ${n}</button>`).join('')}</div>`;
 $('#info').style.display='flex'}
 function infoZu(){$('#info').style.display='none'}
 let sucheText='',sucheKI=false;
-async function zeigeSuche(){nav(0);leiste(null);if(!P.length)await laden();
-$('#app').innerHTML=`<div class="top"><div class="titel"><button onclick="history.back()" style="padding:8px 12px">‹</button><h1>Suche</h1></div>
-<input class="suche" id="sq" placeholder="z. B. Brille Strand, Zahnspange, Lächeln …" value="${esc(sucheText)}" onkeydown="if(event.key==='Enter'){sucheText=this.value;sucheLos()}"></div><main id="sm"></main>`;sucheLos()}
-async function sucheLos(){const m=$('#sm');if(!m)return;const q=sucheText.trim();
+async function zeigeSuche(){nav(1);leiste(null);ansichtNeu=zeigeSuche;if(!P.length)await laden();
+$('#app').innerHTML=`<div class="top"><div class="titel"><button class="zur" onclick="history.back()">‹</button><h1>Suche</h1></div>
+<input class="suche" id="sq" placeholder="z. B. Brille Strand, Zahnspange, Lächeln …" value="${esc(sucheText)}" enterkeyhint="search" onkeydown="if(event.key==='Enter'){sucheText=this.value;sucheLos()}"></div><main id="sm"></main>`;sucheLos()}
+async function sucheLos(){const m=$('#sm');if(!m)return;const q=sucheText.trim();lbModus='aehnlich';
 if(sucheKI&&q){m.innerHTML='<div class="leer">KI sucht am PC …</div>';let j;try{j=await api('/api/textsuche?q='+encodeURIComponent(q))}catch(e){m.innerHTML='<div class="leer">PC nicht erreichbar.</div>';return}
-aktuell=j.bilder;m.innerHTML=`<div class="hinweis">KI-Freitext (am PC): ${j.bilder.length} Bilder, ähnlichste zuerst. <a href="#" onclick="sucheKI=false;sucheLos();return false" style="color:var(--acc)">Zurück zur Merkmal-Suche</a></div><div class="photos">${j.bilder.map((b,i)=>kachel(b,i,false)).join('')}</div>`;return}
-const j=await api('/api/suche?q='+encodeURIComponent(q));aktuell=j.bilder;
+aktuell=j.bilder.map(b=>({id:b.id,ordner:b.ordner}));m.innerHTML=`<div class="hinweis">KI-Freitext (am PC): ${j.bilder.length} Bilder, ähnlichste zuerst. <a href="#" onclick="sucheKI=false;sucheLos();return false">Zurück zur Merkmal-Suche</a></div><div class="photos">${j.bilder.map(b=>kachel(b,false)).join('')}</div>`;return}
+const j=await api('/api/suche?q='+encodeURIComponent(q));aktuell=j.bilder.map(b=>({id:b.id,ordner:b.ordner}));
 const alle=j.alle||[];
-if(!alle.length){m.innerHTML='<div class="leer">Noch keine Merkmale vorhanden.<br>Unter <b>Einrichten → 5.</b> am PC berechnen lassen und synchronisieren.</div>';return}
-m.innerHTML=`<div class="chips">${alle.map(t=>`<span class="chip" onclick="sucheText='${esc(t).replace(/'/g,'')}';$('#sq').value=sucheText;sucheLos()">${esc(t)}</span>`).join('')}</div>
-${q?(j.unbekannt?`<div class="hinweis">„${esc(j.unbekannt)}“ ist kein bekanntes Merkmal. Tippe einen Begriff oben an – oder <a href="#" onclick="sucheKI=true;sucheLos();return false" style="color:var(--acc)">KI-Freitext am PC versuchen</a> (am besten englisch, z. B. „red jacket“).</div>`:
-`<div class="hinweis">${j.bilder.length} Bilder · ${esc(j.begriffe.join(', '))} · <a href="#" onclick="sucheKI=true;sucheLos();return false" style="color:var(--acc)">KI-Freitext am PC</a></div><div class="photos">${j.bilder.map((b,i)=>kachel(b,i,false)).join('')}</div>`):'<div class="hinweis">Begriff antippen oder eintippen. Mehrere Wörter = alle müssen passen.</div>'}`}
+if(!alle.length){m.innerHTML='<div class="leer">Noch keine Merkmale vorhanden.<br>Unter <b>Mehr → Merkmale</b> am PC berechnen lassen und synchronisieren.</div>';return}
+const ord=q?P.filter(p=>!p.unwichtig&&p.name.toLowerCase().includes(q.toLowerCase())).slice(0,8):[];
+m.innerHTML=`${ord.length?`<div class="abschnitt" style="padding-left:2px">Ordner</div><div class="chips">${ord.map(p=>`<span class="chip ordner" onclick="location.hash='#/p/${p.id}'">${esc(p.name)} <b>${p.anzahl}</b></span>`).join('')}</div>`:''}
+<div class="chips zeile">${alle.map(t=>`<span class="chip ${q.toLowerCase()===t.toLowerCase()?'an':''}" onclick="sucheText='${esc(t).replace(/'/g,'')}';$('#sq').value=sucheText;sucheLos()">${esc(t)}</span>`).join('')}</div>
+${q?(j.unbekannt?`<div class="hinweis">„${esc(j.unbekannt)}“ ist kein bekanntes Merkmal. Tippe einen Begriff oben an – oder <a href="#" onclick="sucheKI=true;sucheLos();return false">KI-Freitext am PC versuchen</a> (am besten englisch, z. B. „red jacket“).</div>`:
+`<div class="hinweis">${j.bilder.length} Bilder · ${esc(j.begriffe.join(', '))} · <a href="#" onclick="sucheKI=true;sucheLos();return false">KI-Freitext am PC</a></div><div class="photos">${j.bilder.map(b=>kachel(b,false)).join('')}</div>`):'<div class="hinweis">Begriff antippen oder eintippen. Mehrere Wörter = alle müssen passen.</div>'}`}
 
 // ================= Abgleich mit dem PC =================
 let syncTimer=null;
@@ -433,11 +628,13 @@ function vorP(b){return b&&b.vorschlag&&PM[b.vorschlag.person]&&!PM[b.vorschlag.
 async function syncStart(opt){try{await api('/api/sync',opt)}catch(e){return}if(!opt.still)toast('⟳ Synchronisiere …');syncPoll(!!opt.still)}
 function syncPoll(still){clearInterval(syncTimer);syncTimer=setInterval(async()=>{let s;try{s=await api('/api/status')}catch(e){clearInterval(syncTimer);return}const y=s.sync;
 const e=$('#syncinfo');if(e)e.innerHTML=`<div class="${y.laeuft?'hinweis':y.ok?'ok':'warn'}" style="margin:0;font-size:14px">${y.laeuft?'⟳ ':''}${esc(y.text)}</div>${y.laeuft&&y.gesamt?`<div class="balken"><div style="width:${Math.round(y.fertig*100/y.gesamt)}%"></div></div>`:''}`;
-if(!y.laeuft){clearInterval(syncTimer);if(!still||y.ok)toast(y.text.split('.')[0]);if(y.ok&&!gesperrt){await laden();const h=location.hash||'#/';if(h==='#/'||h==='#/ohne'||h==='#/einst')route()}}},800)}
+const st=$('#startsync');if(st)st.textContent=(y.laeuft?'⟳ ':'')+y.text;
+if(!y.laeuft){clearInterval(syncTimer);if(!still||y.ok)toast(y.text.split('.')[0]);if(y.ok&&!gesperrt){await laden();const h=location.hash||'#/';if(h==='#/'||h==='#/ordner'||h==='#/ohne'||h==='#/einst')route()}}},800)}
 
 // ================= Navigation =================
-function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();infoZu();$('#pk').style.display='none';
-if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();else if(h==='#/benennen')zeigeBenennen();else if(m=h.match(/^#\/aehnlich\/(\d+)\/(\w*)/))zeigeAehnlich(+m[1],m[2]);else if(h==='#/suche')zeigeSuche();else zeigePersonen()}
+function route(){if(gesperrt)return;const h=location.hash||'#/';let m;lbZu();infoZu();$('#pk').style.display='none';clearInterval(schTimer);
+if(m=h.match(/^#\/p\/(\d+)/))zeigePerson(+m[1]);else if(h==='#/ordner')zeigeOrdner();else if(h==='#/swipe')zeigeSwipe();else if(h==='#/ohne')zeigeOhne();else if(h==='#/einst')zeigeEinst();
+else if(h==='#/benennen')zeigeBenennen();else if(h==='#/papierkorb')zeigePapierkorb();else if(m=h.match(/^#\/aehnlich\/(\d+)\/(\w*)/))zeigeAehnlich(+m[1],m[2]);else if(h==='#/suche')zeigeSuche();else zeigeStart()}
 function zurueck(){if(gesperrt)return 'zu';if($('#info').style.display==='flex'){infoZu();return true}if($('#pk').style.display==='flex'){pkZu();return true}if($('#lb').style.display==='flex'){lbZu();return true}
 if(location.hash&&location.hash!=='#/'){history.back();return true}return false}
 function beiRueckkehr(){if(gesperrt)return;if(location.hash==='#/einst')zeigeEinst()}
@@ -462,7 +659,7 @@ else{if(rOp!==null&&!rNeu){rAkku=rRechne(rAkku,rZahl(rAnz),rOp);rAnz=rText(rAkku
 rZeig()}
 function rReset(){rAnz='0';rAkku=null;rOp=null;rNeu=true;$('#cv').textContent='';rZeig()}
 function sperren(){gesperrt=true;document.body.classList.add('gesperrt');$('#calc').style.display='flex';lbZu();infoZu();$('#pk').style.display='none';rReset()}
-function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}syncStart({still:true})}
-async function start(){try{const s=await api('/api/status');if(!s.bilder&&(!location.hash||location.hash==='#/'))location.hash='#/einst';else route()}catch(e){route()}}
-document.body.classList.add('gesperrt');rZeig();
+function entsperren(){gesperrt=false;document.body.classList.remove('gesperrt');$('#calc').style.display='none';rReset();if(!gestartet){gestartet=true;start()}else route();syncStart({still:true})}
+async function start(){try{const s=await status();if(!s.bilder&&(!location.hash||location.hash==='#/'))location.hash='#/einst';else route()}catch(e){route()}}
+document.body.classList.add('gesperrt');navZeichnen();rZeig();
 </script></body></html>
