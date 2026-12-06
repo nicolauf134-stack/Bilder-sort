@@ -9,6 +9,8 @@ import java.util.zip.GZIPInputStream
  * Änderungen vom Handy gehen an den PC, Änderungen vom PC kommen aufs Handy.
  * Bei Widersprüchen gewinnt die neuere Änderung. Dazu kommen die Vorschläge des PCs
  * ("dieses Bild passt vermutlich zu Ordner X").
+ * Der PC erfährt außerdem, welche Bilder am Handy im Papierkorb liegen (er schlägt sie dann nicht mehr vor,
+ * löscht aber nichts).
  */
 object Sync {
     @Volatile var laeuft = false
@@ -121,9 +123,11 @@ object Sync {
                 zusatz += " PC berechnet jetzt die Merkmale im Hintergrund (einmalig mehrere Stunden) – Fortschritt unter Einrichten."
             }
             text = "Gleiche mit dem PC ab …"
+            Papierkorb.aufraeumen(ctx)
             val tReq = Store.jetzt()
             val raus = store.syncAusgang(prefs.seitLokal)
                 .put("seit", prefs.seitPc).put("max_bild", store.maxBild())
+                .put("papierkorb", store.papierkorbIds())
             val gesendet = raus.getJSONArray("personen").length() + raus.getJSONArray("zuord").length()
             val (rc, t) = post("$base/api/sync2", prefs.code, raus.toString())
             if (rc == 403) { text = "Falscher Code. Bitte den Code aus dem schwarzen Fenster am PC eingeben."; return }
