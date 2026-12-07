@@ -44,9 +44,9 @@
   const ex = document.createElement('div'); ex.id = 'ex';
   ex.innerHTML = '<div class="exkopf"><button id="exzu">‹</button><h2 id="extitel"></h2><span id="exrechts"></span></div><div class="exinhalt" id="exinhalt"></div>';
   document.body.appendChild(ex);
-  const exAuf = (titel, html, rechts) => { ex.style.display = 'flex'; document.getElementById('extitel').textContent = titel;
+  const exAuf = (titel, html, rechts) => { if (window.HI2) HI2.aus = true; const i0 = document.getElementById('exinhalt'); i0.style.padding = ''; i0.style.display = ''; ex.style.display = 'flex'; document.getElementById('extitel').textContent = titel;
     document.getElementById('exrechts').innerHTML = rechts || ''; const i = document.getElementById('exinhalt'); i.innerHTML = html; i.scrollTop = 0; return i };
-  const exZu = () => { ex.style.display = 'none'; if (window.HI2) HI2.aus = true };
+  const exZu = () => { ex.style.display = 'none'; if (window.HI2) HI2.aus = true; const i = document.getElementById('exinhalt'); if (i) { i.style.padding = ''; i.style.display = ''; i.innerHTML = '' } };
   document.getElementById('exzu').onclick = exZu;
 
   // Zurück-Taste & Sperre: zuerst unsere Ansicht schließen
@@ -123,7 +123,7 @@
       (j.bilder.length ? grid(j.bilder, true) : '<div class="exhin">Spiel erst ein paar Duelle. ⚔️</div>'),
       '<button id="dneuladen">↻</button>');
     gridKlick(i, j.bilder);
-    const b = document.getElementById('dneuladen'); if (b) b.onclick = () => { A.abgleich(); toast('Gleiche mit dem PC ab …'); setTimeout(zeigeBeste, 6000) };
+    const b = document.getElementById('dneuladen'); if (b) b.onclick = () => { A.abgleich(); toast('Gleiche mit dem PC ab …'); setTimeout(() => { if (ex.style.display === 'flex' && document.getElementById('dneuladen')) zeigeBeste() }, 6000) };
   }
 
   // ---------- Sternenhimmel ----------
@@ -133,9 +133,7 @@
     document.getElementById('exrechts').innerHTML = '<button id="hlad">↻</button>';
     const inh = document.getElementById('exinhalt'); inh.style.padding = '0'; inh.style.display = 'flex';
     inh.innerHTML = '<div id="exhimmel" style="flex:1;min-height:100%"><canvas id="hc"></canvas><div class="info" id="hi"></div><div class="hl"><button id="hp">＋</button><button id="hm">－</button><button id="hr">⟳</button><button id="hz">🎲</button></div></div>';
-    const zuruecksetzen = () => { inh.style.padding = ''; inh.style.display = '' };
-    document.getElementById('exzu').onclick = () => { zuruecksetzen(); exZu() };
-    document.getElementById('hlad').onclick = () => { A.abgleich(); toast('Lade den Sternenhimmel vom PC …'); setTimeout(zeigeHimmel, 8000) };
+    document.getElementById('hlad').onclick = () => { A.abgleich(); toast('Lade den Sternenhimmel vom PC …'); setTimeout(() => { if (ex.style.display === 'flex' && document.getElementById('exhimmel')) zeigeHimmel() }, 8000) };
     const d = J(A.himmel());
     if (!d || d.fehlt || !d.ids || !d.ids.length) {
       document.getElementById('hi').textContent = 'Der Sternenhimmel wird auf dem PC berechnet. Verbinde dich einmal mit dem PC (gleiches WLAN, Programm läuft) und tippe oben auf ↻.';
