@@ -91,6 +91,11 @@ class MainActivity : ComponentActivity() {
             override fun onPageFinished(view: WebView, url: String?) {
                 super.onPageFinished(view, url)
                 view.evaluateJavascript(STUDIO_KARTE_JS, null)
+                // Zusatzfunktionen 1.11 (Duell, Sternenhimmel, Zuletzt, neues ⋮-Menü)
+                try {
+                    val js = assets.open("extra.js").bufferedReader().use { it.readText() }
+                    view.evaluateJavascript(js, null)
+                } catch (_: Exception) {}
             }
         }
         web.webChromeClient = WebChromeClient()
@@ -136,6 +141,7 @@ class MainActivity : ComponentActivity() {
             web.evaluateJavascript("if(window.sperren)sperren()", null)
         }
         web.evaluateJavascript("if(window.beiRueckkehr)beiRueckkehr()", null)
+        AppExtras.abgleich(applicationContext)
     }
 
     /** Funktionen, die die Oberfläche (JavaScript) aufrufen kann. */
@@ -164,6 +170,21 @@ class MainActivity : ComponentActivity() {
         fun studioOeffnen() = runOnUiThread {
             startActivity(Intent(this@MainActivity, StudioActivity::class.java))
         }
+
+        // ---------- 1.11: Wisch-Duell, Sternenhimmel, Zuletzt, Verbessern ----------
+        private fun sicher(f: () -> String): String = try { f() } catch (e: Exception) {
+            JSONObject().put("fehler", e.message ?: e.javaClass.simpleName).toString()
+        }
+        @JavascriptInterface fun duellPaar() = sicher { AppExtras.paar(applicationContext).toString() }
+        @JavascriptInterface fun duellSpeichern(a: Double, b: Double, g: Double) = sicher {
+            AppExtras.speichern(applicationContext, a.toLong(), b.toLong(), g.toLong()); "{}"
+        }
+        @JavascriptInterface fun duellZurueck() = sicher { AppExtras.zurueck(applicationContext); "{}" }
+        @JavascriptInterface fun duellBeste() = sicher { AppExtras.beste(applicationContext).toString() }
+        @JavascriptInterface fun zuletzt() = sicher { AppExtras.zuletzt(applicationContext).toString() }
+        @JavascriptInterface fun himmel() = sicher { AppExtras.himmel(applicationContext) }
+        @JavascriptInterface fun verbessern(id: Double, art: String) = sicher { AppExtras.verbessern(applicationContext, id.toLong(), art).toString() }
+        @JavascriptInterface fun abgleich() { AppExtras.abgleich(applicationContext, true) }
     }
 
     // ---------- Ordnerwahl (zeigt auch versteckte Ordner) ----------
