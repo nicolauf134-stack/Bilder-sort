@@ -34,6 +34,36 @@ class MainActivity : ComponentActivity() {
             else app?.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
         private var server: Server? = null
+
+        /** Wurde die App aus dem Studio heraus verlassen → beim Zurückkommen wieder sperren */
+        @Volatile var sperrenNachStudio = false
+
+        /** Karte „Assistent & Studio“ auf der Startseite (wird nach jedem Seitenaufbau eingefügt) */
+        private val STUDIO_KARTE_JS = """
+(function(){
+  if (window.__studioKarte) return; window.__studioKarte = 1;
+  var st = document.createElement('style');
+  st.textContent = '.kikarte{margin-top:12px;border-radius:18px;padding:16px;display:flex;gap:14px;align-items:center;cursor:pointer;' +
+    'background:linear-gradient(120deg,rgba(108,140,255,.22),rgba(164,108,255,.22));border:1px solid rgba(164,108,255,.35)}' +
+    '.kikarte:active{transform:scale(.98)}.kikarte .bot{font-size:34px;line-height:1}' +
+    '.kikarte b{display:block;font-size:16.5px}.kikarte .u{color:#9097a8;font-size:13px;line-height:1.35;display:block;margin-top:3px}' +
+    '.kikarte .pf2{margin-left:auto;font-size:22px;color:#9097a8}';
+  document.head.appendChild(st);
+  function einfuegen(){
+    if (document.getElementById('kikarte')) return;
+    var k = document.querySelector('#app .kacheln');
+    if (!k) return;
+    var d = document.createElement('div');
+    d.id = 'kikarte'; d.className = 'kikarte';
+    d.innerHTML = '<div class="bot">🤖</div><div><b>Assistent & Studio</b><span class="u">Chatten, Fotos per KI finden, Weltkarte, Zeitstrahl, Details & NSFW sichten – läuft auf deinem PC (gleiches WLAN)</span></div><span class="pf2">›</span>';
+    d.onclick = function(){ if (window.Android && Android.studioOeffnen) Android.studioOeffnen(); };
+    k.insertAdjacentElement('afterend', d);
+  }
+  var app = document.getElementById('app') || document.body;
+  new MutationObserver(einfuegen).observe(app, {childList: true});
+  einfuegen();
+})();
+"""
     }
 
     private lateinit var web: WebView
@@ -43,6 +73,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         app = applicationContext
         if (server == null) {
+            // Vor dem ersten Öffnen der Datenbank: Sicherungskopie, falls dies eine neue App-Version ist
+            UpdateSicherung.vorStart(applicationContext)
             server = Server(applicationContext).also { it.start(fi.iki.elonen.NanoHTTPD.SOCKET_READ_TIMEOUT, false) }
         }
         window.statusBarColor = Color.BLACK
@@ -55,7 +87,12 @@ class MainActivity : ComponentActivity() {
         web.setBackgroundColor(Color.BLACK)
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
-        web.webViewClient = WebViewClient()
+        web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String?) {
+                super.onPageFinished(view, url)
+                view.evaluateJavascript(STUDIO_KARTE_JS, null)
+            }
+        }
         web.webChromeClient = WebChromeClient()
         web.addJavascriptInterface(Bruecke(), "Android")
 
@@ -87,12 +124,18 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         // Beim Verlassen der App sofort wieder als Taschenrechner sperren
-        if (::web.isInitialized) web.evaluateJavascript("if(window.sperren)sperren()", null)
+        // (nicht, wenn nur das Studio geöffnet wurde – das sperrt selbst beim Verlassen)
+        if (::web.isInitialized && !StudioActivity.offen) web.evaluateJavascript("if(window.sperren)sperren()", null)
     }
 
     override fun onResume() {
         super.onResume()
-        if (::web.isInitialized) web.evaluateJavascript("if(window.beiRueckkehr)beiRueckkehr()", null)
+        if (!::web.isInitialized) return
+        if (sperrenNachStudio) {
+            sperrenNachStudio = false
+            web.evaluateJavascript("if(window.sperren)sperren()", null)
+        }
+        web.evaluateJavascript("if(window.beiRueckkehr)beiRueckkehr()", null)
     }
 
     /** Funktionen, die die Oberfläche (JavaScript) aufrufen kann. */
@@ -114,6 +157,12 @@ class MainActivity : ComponentActivity() {
         fun ordnerWaehlen() = runOnUiThread {
             if (!hatZugriff()) { zugriffAnfragen(); return@runOnUiThread }
             browse(Environment.getExternalStorageDirectory())
+        }
+
+        /** Studio & KI-Assistent vom PC öffnen (über das WLAN) */
+        @JavascriptInterface
+        fun studioOeffnen() = runOnUiThread {
+            startActivity(Intent(this@MainActivity, StudioActivity::class.java))
         }
     }
 

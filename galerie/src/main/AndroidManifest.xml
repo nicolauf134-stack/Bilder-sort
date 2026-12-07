@@ -30,5 +30,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Studio & KI-Assistent vom PC (über das eigene WLAN) -->
+        <activity
+            android:name=".StudioActivity"
+            android:exported="false"
+            android:label="Rechner"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

@@ -6,19 +6,19 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Gleicher fester Signierschlüssel wie die Sortier-App → Updates ohne Deinstallieren
+// Gleicher fester Signierschlüssel wie die Sortier-App → Updates ohne Deinstallieren.
+// WICHTIG: Ohne diesen Schlüssel ließe sich ein Update nicht über die alte App installieren
+// (Android verlangt dann Deinstallieren → App-Daten wären weg). Deshalb bricht der Build in dem Fall ab.
 val fixedKeystore: File = layout.buildDirectory.file("fixed-debug.keystore").get().asFile
 val keystoreB64: File = rootProject.file("app/debug-keystore.b64")
-val keystoreOk: Boolean = try {
+try {
     fixedKeystore.parentFile.mkdirs()
     fixedKeystore.writeBytes(Base64.getMimeDecoder().decode(keystoreB64.readText().trim()))
     KeyStore.getInstance("JKS").apply {
         fixedKeystore.inputStream().use { load(it, "android".toCharArray()) }
     }
-    true
 } catch (e: Exception) {
-    println("WARNUNG: fester Signierschlüssel nicht nutzbar (${e.message})")
-    false
+    throw GradleException("Fester Signierschlüssel nicht nutzbar (${e.message}) – Build abgebrochen, damit kein Update mit falscher Signatur entsteht.")
 }
 
 android {
@@ -29,18 +29,16 @@ android {
         applicationId = "de.nico.bildgalerie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.9.4"
+        versionCode = 16
+        versionName = "1.10.0"
     }
 
-    if (keystoreOk) {
-        signingConfigs {
-            getByName("debug") {
-                storeFile = fixedKeystore
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
-            }
+    signingConfigs {
+        getByName("debug") {
+            storeFile = fixedKeystore
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 
