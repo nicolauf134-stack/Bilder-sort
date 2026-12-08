@@ -13,6 +13,7 @@ import android.os.Environment
 import android.provider.Settings
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -34,6 +35,12 @@ class MainActivity : ComponentActivity() {
             else app?.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
 
         private var server: Server? = null
+
+        /** extra.js nur einmal aus den App-Dateien lesen (statt bei jedem Seitenaufbau) */
+        private var extraJs: String? = null
+
+        /** Zeitpunkt des letzten Neuaufbaus nach einem Absturz der Web-Anzeige (gegen Endlosschleifen) */
+        private var letzterNeuaufbau = 0L
 
         /** Wurde die App aus dem Studio heraus verlassen → beim Zurückkommen wieder sperren */
         @Volatile var sperrenNachStudio = false
@@ -67,6 +74,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private lateinit var web: WebView
+    private var webTot = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -93,9 +101,20 @@ class MainActivity : ComponentActivity() {
                 view.evaluateJavascript(STUDIO_KARTE_JS, null)
                 // Zusatzfunktionen 1.11 (Duell, Sternenhimmel, Zuletzt, neues ⋮-Menü)
                 try {
-                    val js = assets.open("extra.js").bufferedReader().use { it.readText() }
+                    val js = extraJs ?: assets.open("extra.js").bufferedReader().use { it.readText() }.also { extraJs = it }
                     view.evaluateJavascript(js, null)
                 } catch (_: Exception) {}
+            }
+
+            /** Android hat die Web-Anzeige beendet (z. B. Speichermangel): nicht abstürzen, sondern neu aufbauen.
+             *  Fotos und Datenbank sind davon nicht betroffen – es wird nur die Anzeige neu geladen. */
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                webTot = true
+                try { (view.parent as? ViewGroup)?.removeView(view) } catch (_: Exception) {}
+                try { view.destroy() } catch (_: Exception) {}
+                val jetzt = System.currentTimeMillis()
+                if (jetzt - letzterNeuaufbau > 10_000) { letzterNeuaufbau = jetzt; recreate() } else finish()
+                return true
             }
         }
         web.webChromeClient = WebChromeClient()
@@ -116,6 +135,7 @@ class MainActivity : ComponentActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (webTot) { finish(); return }
                 web.evaluateJavascript("zurueck()") { r ->
                     if (r == "\"zu\"") finish()          // als Taschenrechner gesperrt → App schließen
                     else if (r != "true") {
@@ -130,12 +150,12 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         // Beim Verlassen der App sofort wieder als Taschenrechner sperren
         // (nicht, wenn nur das Studio geöffnet wurde – das sperrt selbst beim Verlassen)
-        if (::web.isInitialized && !StudioActivity.offen) web.evaluateJavascript("if(window.sperren)sperren()", null)
+        if (::web.isInitialized && !webTot && !StudioActivity.offen) web.evaluateJavascript("if(window.sperren)sperren()", null)
     }
 
     override fun onResume() {
         super.onResume()
-        if (!::web.isInitialized) return
+        if (!::web.isInitialized || webTot) return
         if (sperrenNachStudio) {
             sperrenNachStudio = false
             web.evaluateJavascript("if(window.sperren)sperren()", null)

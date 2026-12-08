@@ -1,6 +1,7 @@
 package de.nico.bildgalerie
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -34,6 +35,7 @@ class StudioActivity : ComponentActivity() {
     private var dateiRueckruf: ValueCallback<Array<Uri>>? = null
     private lateinit var startUrl: String
     private var waehltDatei = false
+    private var webTot = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,6 +69,14 @@ class StudioActivity : ComponentActivity() {
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) fehlerSeite(basis)
             }
+
+            /** Android hat die Web-Anzeige beendet (z. B. Speichermangel): Studio sauber schließen statt abstürzen */
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                webTot = true
+                try { (view.parent as? ViewGroup)?.removeView(view) } catch (_: Exception) {}
+                finish()
+                return true
+            }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, p: FileChooserParams): Boolean {
@@ -96,6 +106,7 @@ class StudioActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 // Erst offene Ansichten im Studio schließen, dann zurück zur App
+                if (webTot) { finish(); return }
                 web.evaluateJavascript(
                     "(function(){function sicht(id){var e=document.getElementById(id);return e&&getComputedStyle(e).display!=='none'}" +
                         "if(sicht('sh')&&window.shZu){shZu();return true}" +
