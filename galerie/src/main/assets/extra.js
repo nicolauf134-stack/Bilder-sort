@@ -233,3 +233,30 @@
     }, 30);
   };
 })();
+
+/* 1.11.3: Bilder aus „Zähne Nahaufnahme“ werden beim Zuordnen verschoben – sie verlassen den Zähne-Ordner.
+   Gilt beim Swipen und in der großen Ansicht (auch im Zähne-Ordner selbst). Rückgängig legt sie zurück. */
+(function () {
+  if (window.__zahnVerschieben || typeof swAktion !== 'function') return; window.__zahnVerschieben = 1;
+  const zahnId = () => { const p = P.find(x => x.name === 'Zähne Nahaufnahme'); return p ? p.id : 0 };
+  const zahnVon = (b) => { const z = zahnId(); return z && b && (b.z || (lbModus === 'person' && aktPid === z)) ? z : 0 };
+  window.swAusZaehne = async function (b, ziel) { const z = zahnVon(b); if (!z || z === ziel) return 0; await api('/api/entfernen', { person: z, bilder: [b.id] }); return z };
+  swAktion = async function (a) { const b = swList[swPos]; if (!b) return;
+    if (a === 'weiter') { await swWeg('links'); swVerlauf.push({ id: b.id, a: 'weiter' }); swPos++; swRender() }
+    else if (a === 'unw') { await swWeg('oben'); const j = await api('/api/unwichtig', { bilder: [b.id] }); const zp = await swAusZaehne(b, j.id); swVerlauf.push({ id: b.id, a: 'unw', ziel: j.id, zahn: zp }); swPos++; toast('💤 Unwichtig'); swRender() }
+    else if (a === 'passt') { const v = vorP(b); if (!v) return; await swWeg('rechts'); await api('/api/hinzufuegen', { nach: v.id, bilder: [b.id] }); const zp = await swAusZaehne(b, v.id); merke(v.id); swVerlauf.push({ id: b.id, a: 'zu', ziel: v.id, zahn: zp }); swPos++; toast('✓ → ' + v.name); swRender() }
+    else if (a === 'nein') { const v = vorP(b); if (!v) return; await swWeg('links'); await api('/api/ablehnen', { bild: b.id, person: v.id }); swVerlauf.push({ id: b.id, a: 'nein', obj: b, vs: b.vorschlag }); delete b.vorschlag; swPos++; swRender() }
+    else if (a === 'zu') { const k = $('#karte'); if (k) { k.style.transition = 'transform .2s'; k.style.transform = 'translate(40px,0) rotate(3deg)' }
+      const v = vorP(b); zuordnen([b.id], async z => { const zp = await swAusZaehne(b, z); await swWeg('rechts'); swVerlauf.push({ id: b.id, a: 'zu', ziel: z, zahn: zp }); swPos++; swRender() }, () => swZurueckSchnappen(), v && v.id) } };
+  swRueck = async function () { const v = swVerlauf.pop(); if (!v) { toast('Nichts rückgängig zu machen'); return }
+    if (v.a === 'del') { await api('/api/wiederherstellen', { bilder: [v.id] }); swList.splice(swPos, 0, v.obj); status(); toast('↶ Wiederhergestellt'); swRender(); return }
+    if (v.a === 'nein') { await api('/api/ablehnen_zurueck', { bild: v.id, person: v.vs.person, sim: v.vs.sim }); v.obj.vorschlag = v.vs }
+    if (v.zahn) await api('/api/hinzufuegen', { nach: v.zahn, bilder: [v.id] });
+    if (v.a !== 'weiter' && v.a !== 'nein' && v.ziel) await api('/api/entfernen', { person: v.ziel, bilder: [v.id] });
+    swPos = Math.max(0, swPos - 1); if (!swList[swPos] || swList[swPos].id !== v.id) { swList.splice(swPos, 0, v.obj || { id: v.id }) } toast('↶ Rückgängig'); swRender() };
+  // Große Ansicht: ✓ (Vorschlag annehmen) und Zuordnen
+  const altJa = window.lbJa;
+  if (altJa) lbJa = async function () { const b = aktuell[lbI], v = vorP(b); if (!b || !v) return; const z = zahnVon(b); await altJa(); if (z && z !== v.id) await api('/api/entfernen', { person: z, bilder: [b.id] }) };
+  lbZuordnen = function () { const b = aktuell[lbI]; if (!b) return; const v = vorP(b), z0 = zahnVon(b);
+    zuordnen([b.id], async z => { if (z0 && z0 !== z) await api('/api/entfernen', { person: z0, bilder: [b.id] }); ausAnsichtNehmen([b.id]) }, null, v && v.id) };
+})();
