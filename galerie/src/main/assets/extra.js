@@ -260,3 +260,31 @@
   lbZuordnen = function () { const b = aktuell[lbI]; if (!b) return; const v = vorP(b), z0 = zahnVon(b);
     zuordnen([b.id], async z => { if (z0 && z0 !== z) await api('/api/entfernen', { person: z0, bilder: [b.id] }); ausAnsichtNehmen([b.id]) }, null, v && v.id) };
 })();
+
+/* 1.12.0: Großansicht wie bei Google Fotos – echtes Vollbild, Knöpfe erst nach einmal Antippen */
+(function () {
+  if (window.__vollbild || typeof lbAuf !== 'function') return; window.__vollbild = 1;
+  const lb = document.getElementById('lb'); if (!lb) return;
+  const st = document.createElement('style');
+  st.textContent = '#lb .oben,#lb .unten,#lb .cap{transition:opacity .2s}' +
+    '#lb.ruhig .oben,#lb.ruhig .unten,#lb.ruhig .cap{opacity:0;pointer-events:none}' +
+    '#lb .oben{top:calc(12px + env(safe-area-inset-top))}#lb .unten{bottom:calc(16px + env(safe-area-inset-bottom))}';
+  document.head.appendChild(st);
+  const leisten = (an) => { try { if (window.Android && Android.vollbild) Android.vollbild(an) } catch (e) {} };
+  const ruhig = (r) => { lb.classList.toggle('ruhig', r); leisten(r) };
+  const altAuf = lbAuf, altZu = lbZu;
+  lbAuf = function () { const r = altAuf.apply(this, arguments); ruhig(true); return r };
+  lbZu = function () { const r = altZu.apply(this, arguments); lb.classList.remove('ruhig'); leisten(false); return r };
+  const altSperren = window.sperren;
+  if (altSperren) window.sperren = function () { lb.classList.remove('ruhig'); leisten(false); return altSperren.apply(this, arguments) };
+  // Einmal antippen = Knöpfe ein/aus. Doppeltippen bleibt Zoomen, Wischen bleibt Blättern.
+  let t0 = 0, x0 = 0, y0 = 0, warte = null, letzter = 0;
+  lb.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { t0 = Date.now(); x0 = e.touches[0].clientX; y0 = e.touches[0].clientY } else t0 = 0 }, { passive: true });
+  lb.addEventListener('touchend', (e) => {
+    if (!t0 || e.touches.length || e.target.closest('button')) return;
+    const p = e.changedTouches[0]; if (Date.now() - t0 > 350 || Math.hypot(p.clientX - x0, p.clientY - y0) > 10) return;
+    const jetzt = Date.now();
+    if (warte && jetzt - letzter < 400) { clearTimeout(warte); warte = null; return }   // Doppeltippen
+    letzter = jetzt; warte = setTimeout(() => { warte = null; ruhig(!lb.classList.contains('ruhig')) }, 320);
+  }, { passive: true });
+})();

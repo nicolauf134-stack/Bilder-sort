@@ -21,6 +21,8 @@ import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.io.File
@@ -183,6 +185,16 @@ class MainActivity : ComponentActivity() {
         fun ordnerWaehlen() = runOnUiThread {
             if (!hatZugriff()) { zugriffAnfragen(); return@runOnUiThread }
             browse(Environment.getExternalStorageDirectory())
+        }
+
+        /** Großansicht: Status- und Navigationsleiste aus- (Vollbild) bzw. wieder einblenden */
+        @JavascriptInterface
+        fun vollbild(an: Boolean) = runOnUiThread {
+            val c = WindowCompat.getInsetsController(window, window.decorView)
+            if (an) {
+                c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                c.hide(WindowInsetsCompat.Type.systemBars())
+            } else c.show(WindowInsetsCompat.Type.systemBars())
         }
 
         /** Studio & KI-Assistent vom PC öffnen (über das WLAN) */
