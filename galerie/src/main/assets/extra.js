@@ -288,3 +288,44 @@
     letzter = jetzt; warte = setTimeout(() => { warte = null; ruhig(!lb.classList.contains('ruhig')) }, 320);
   }, { passive: true });
 })();
+
+/* 1.12.1: PC-Adresse einfach austauschen (ohne Übernehmen/Zurückholen) und schnellere Reaktion */
+(function () {
+  if (window.__pcVerbindung) return; window.__pcVerbindung = 1;
+  // --- schneller: keine teuren Unschärfe-Effekte beim Scrollen, sofortige Rückmeldung beim Antippen ---
+  const st = document.createElement('style');
+  st.textContent = 'html{touch-action:manipulation}*{-webkit-tap-highlight-color:transparent}' +
+    '.top,.leiste,nav,#lb .oben button,#lb .unten button,.vs,#sty .fuss button{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
+    '.top{background:rgba(11,13,18,.97)!important}' +
+    'button:active,.ph:active,.k:active,.exkachel:active,nav a:active{opacity:.6;transition:none!important}' +
+    '#pcverb .zeile2{display:flex;gap:8px;margin-top:8px}#pcverb .zeile2 button{flex:1}';
+  document.head.appendChild(st);
+
+  // --- Einrichten: eigener Bereich „PC-Verbindung“ ganz oben ---
+  function einbauen() {
+    const pc = document.getElementById('pc'), code = document.getElementById('code');
+    if (!pc || !code || document.getElementById('pcverb')) return;
+    const altFeld = pc.closest('.feld'), main = altFeld && altFeld.parentElement; if (!main) return;
+    const f = document.createElement('div'); f.className = 'feld'; f.id = 'pcverb';
+    f.innerHTML = '<h3>🔌 PC-Verbindung</h3><div class="hinweis">Hat sich die Adresse des PCs geändert? Neue Adresse eintragen und <b>Speichern</b> tippen. ' +
+      'Fotos, Ordner, Sortierung und Favoriten auf dem Handy bleiben dabei unverändert. Die Adresse steht am PC im schwarzen Fenster.</div>' +
+      '<div class="zeile2"><button class="prim" id="pcspeichern">💾 Speichern</button><button id="pctesten">📡 Verbindung testen</button></div><div id="pcerg" style="margin-top:8px"></div>';
+    const erstes = main.querySelector('.feld'); main.insertBefore(f, erstes);
+    f.insertBefore(code, f.querySelector('.zeile2')); f.insertBefore(pc, code);
+    const h = altFeld.querySelector('.hinweis'); if (h) h.innerHTML = 'Lädt die komplette Sortierung vom PC und <b>ersetzt</b> die Sortierung in der App. Adresse und Code stehen oben unter „PC-Verbindung“. Nur zum Einrichten nötig – nicht, wenn sich nur die Adresse geändert hat.';
+    const erg = (t, ok) => { document.getElementById('pcerg').innerHTML = `<div class="${ok ? 'ok' : 'warn'}" style="font-size:14px">${t}</div>` };
+    const speichern = async () => {
+      const a = pc.value.trim(), c = code.value.trim();
+      if (!a) { erg('Bitte die PC-Adresse eintragen, z. B. 192.168.178.20:8765'); return false }
+      if (!/^(https?:\/\/)?[a-z0-9.\-]+(:\d{2,5})?\/?$/i.test(a)) { erg('Die Adresse sieht nicht richtig aus. Beispiel: 192.168.178.20:8765'); return false }
+      await api('/api/einstellungen', { pc: a, code: c }); return true };
+    document.getElementById('pcspeichern').onclick = async () => { if (await speichern()) { erg('✓ Gespeichert. Teste die Verbindung …', true); teste() } };
+    const teste = async () => { try { const j = await api('/api/pc_merkmale');
+      if (j.text === 'PC nicht erreichbar') erg('✕ PC nicht erreichbar. Läuft das Programm am PC, ist das Handy im selben WLAN und stimmen Adresse und Code?');
+      else if (j.text === 'PC-Adresse fehlt') erg('Bitte zuerst eine Adresse speichern.');
+      else erg('✓ Verbindung zum PC klappt.', true) } catch (e) { erg('✕ Test fehlgeschlagen') } };
+    document.getElementById('pctesten').onclick = async () => { erg('Prüfe …', true); if (await speichern()) teste() };
+  }
+  new MutationObserver(einbauen).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  einbauen();
+})();

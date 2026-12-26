@@ -33,6 +33,11 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             if (cache) addHeader("Cache-Control", "public, max-age=604800")
         }
 
+    /** Zwischenspeicher der umgerechneten Großbilder (höchstens 30, die zuletzt benutzten bleiben) */
+    private val bildCache = object : LinkedHashMap<String, ByteArray>(40, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>?): Boolean = size > 30
+    }
+
     private fun nichtGefunden() = newFixedLengthResponse(Response.Status.NOT_FOUND, "text/plain", "")
 
     private fun ids(o: JSONObject, key: String = "bilder"): List<Long> {
@@ -51,7 +56,13 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 uri.startsWith("/thumb/") -> thumb(uri.removePrefix("/thumb/").toLong())
                 uri.startsWith("/bild/") -> {
                     val p = store.pfad(uri.removePrefix("/bild/").toLong()) ?: return nichtGefunden()
-                    Bilder.jpeg(File(p), 1800, 88)?.let { bild(it, false) } ?: nichtGefunden()
+                    // Zuletzt angesehene Großbilder im Speicher halten: Blättern und erneutes Öffnen gehen sofort.
+                    // Schlüssel mit Änderungszeit und Größe – wird die Datei geändert, wird neu umgerechnet.
+                    val f = File(p)
+                    val key = "$p|${f.lastModified()}|${f.length()}"
+                    val fertig = synchronized(bildCache) { bildCache[key] }
+                    (fertig ?: Bilder.jpeg(f, 1800, 88)?.also { b -> synchronized(bildCache) { bildCache[key] = b } })
+                        ?.let { bild(it, false) } ?: nichtGefunden()
                 }
                 uri.startsWith("/gthumb/") -> {
                     // Vorschau der normalen Galerie (Bereich „Neu“ → Fotos auswählen)
