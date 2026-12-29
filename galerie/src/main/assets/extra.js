@@ -290,7 +290,7 @@
 })();
 
 
-/* 1.14.0: „Mehr“ als Kacheln (jede Kachel eine kurze eigene Seite), Kopieren auf USB-Datenträger mit Fortsetzen,
+/* 1.14: „Mehr“ als Kacheln (jede Kachel eine kurze eigene Seite), Kopieren auf USB-Datenträger mit Fortsetzen,
    schnellere Oberfläche. Ersetzt die früheren Einschübe für PC-Verbindung (1.12.1) und Gesichtserkennung (1.13.0). */
 (function () {
   if (window.__v114) return; window.__v114 = 1;
@@ -319,10 +319,11 @@ const EK=[
 ];
 const EB={
  usb:['Auf USB kopieren',s=>`<div class="feld"><h3>💾 Alle Fotos auf einen Datenträger</h3>
-<div class="hinweis">USB-Stick oder Festplatte per USB-Kabel bzw. Adapter ans Handy stecken, <b>Ziel wählen</b> und dort den Datenträger antippen. Kopiert werden alle Fotos <b>1:1 mit ihren Ordnern</b> in den Ordner „Galerie“. Dazu kommt <b>„Fotos ansehen.html“</b>: am PC doppelt anklicken – dann siehst du alles wie in der App, ohne Installation und ohne Internet.</div>
+<div class="hinweis">USB-Stick oder Festplatte per USB-Kabel bzw. Adapter ans Handy stecken, <b>Ziel wählen</b> und dort den Datenträger antippen (danach einmal die Geheimzahl eingeben). Kopiert werden alle Fotos <b>1:1 mit ihren Ordnern</b> in den Ordner „Galerie“. Dazu kommt <b>„Fotos ansehen.html“</b>: am PC doppelt anklicken – dann siehst du alles wie in der App, ohne Installation und ohne Internet.</div>
 <div class="hinweis"><b>Anhalten</b> geht jederzeit. <b>Weiter</b> kopiert nur, was noch fehlt – kein Foto doppelt, keins geht verloren. Auf dem Handy wird nichts verändert, auf dem Datenträger nie ein Foto gelöscht. Läuft auch bei gesperrtem Handy weiter.</div>
+<div class="hinweis"><b>Vor dem Abziehen:</b> warten, bis hier „Fertig ✓“ oder „Angehalten“ steht, dann den Datenträger in der Android-Benachrichtigung <b>auswerfen</b>.</div>
 <div class="exziel"><span id="exziel">…</span><button onclick="Android.exportZielWaehlen()">Ziel wählen</button></div>
-<label class="exhaken"><input type="checkbox" id="exunsort"> Unsortierte Fotos auch kopieren</label>
+<label class="exhaken"><input type="checkbox" id="exunsort" onchange="api('/api/export_unsortiert',{an:this.checked})"> Unsortierte und neue Fotos auch kopieren</label>
 <button class="prim voll" id="exknopf" onclick="exKnopf()">▶ Kopieren starten</button>
 <div id="exstatus" style="margin-top:10px"></div></div>`,()=>{exHolen();exTimer=setInterval(exHolen,1000)}],
  gesichter:['Gesichtserkennung',s=>`<div class="feld"><h3>🙂 Gesichtserkennung</h3>
@@ -343,7 +344,7 @@ ${s.schaerfe&&s.schaerfe.fehlt?`<button class="prim voll" onclick="api('/api/sch
 <div class="reihe2"><button class="prim" onclick="pcSpeichern()">💾 Speichern & testen</button></div><div id="pcerg" style="margin-top:8px"></div></div>`],
  import:['Vom PC übernehmen',s=>`<div class="feld"><h3>⇣ Sortierung vom PC übernehmen</h3><div class="hinweis">Lädt die komplette Sortierung vom PC (Ordner, Namen, Zuordnungen) und <b>ersetzt</b> die Sortierung in der App. Fehlende Bilder werden vom PC geladen. Nur zum Einrichten nötig – nicht, wenn sich nur die PC-Adresse geändert hat (dafür „PC-Verbindung“).</div>
 <div class="hinweis" style="margin:0 2px 8px">PC: <b>${s.pc?esc(s.pc):'noch nicht eingetragen'}</b></div>
-<input type="hidden" id="pc" value="${esc(s.pc)}"><input type="hidden" id="code" value="${esc(s.code)}"><button class="prim voll" onclick="importStart(false)">⇣ Sortierung vom PC übernehmen</button>
+<input type="hidden" id="pc" value="${esc(s.pc)}"><input type="hidden" id="code" value="${esc(s.code)}"><button class="prim voll" onclick="if(confirm('Sortierung vom PC übernehmen?\\n\\nDas ersetzt die Ordner und Zuordnungen in der App durch den Stand vom PC. Was nur am Handy sortiert und noch nicht synchronisiert wurde, geht dabei verloren. Die Fotos selbst bleiben erhalten.'))importStart(false)">⇣ Sortierung vom PC übernehmen</button>
 ${s.fehlend?`<button class="voll" onclick="importStart(true)">Nur die ${fmt(s.fehlend)} fehlenden Bilder laden</button>`:''}<div id="imp" style="margin-top:10px"></div></div>`,s=>importAnzeige(s.import)],
  pcaufgaben:['Am PC berechnen',s=>`<div class="feld"><h3>🧠 Merkmale & ähnliche Bilder</h3><div class="hinweis">Der PC berechnet für jedes Bild Fingerabdrücke und Merkmale (Brille, Lächeln, Strand …). Danach gibt es bei jedem Foto „≈ Ähnliche“ und „ℹ Infos“ sowie die Suche. Der erste Durchlauf dauert <b>einmalig mehrere Stunden</b>, der PC muss dabei an bleiben.</div>
 <div class="hinweis" style="margin:0 2px 8px">In der App: ${s.merkmale&&s.merkmale.anzahl?`<span class="ok">✓ ${fmt(s.merkmale.anzahl)} Bilder mit Merkmalen</span>`:'noch keine Merkmale geladen'}</div>
@@ -363,7 +364,7 @@ ${s.quellen.map(q=>`<div class="it"><span>📁 ${esc(q.replace(/^\/storage\/emul
   let gsTimer = null, exTimer = null;
 window.zeigeEinst=async function(b){b=b||(location.hash.match(/^#\/einst\/(\w+)/)||[])[1];nav(5);leiste(null);ansichtNeu=()=>zeigeEinst(b);clearInterval(gsTimer);clearInterval(exTimer);const s=await status();
 if(b&&EB[b]){const e=EB[b];$('#app').innerHTML=kopfzeile(e[0],'',true)+`<main>${e[1](s)}</main>`;if(e[2])e[2](s);window.scrollTo(0,0);return}
-$('#app').innerHTML=kopfzeile('Mehr','',false)+`<main><div class="standk">${fmt(s.bilder)} Bilder · ${fmt(s.zugeordnet)} in Ordnern · ${fmt(s.ohne)} unsortiert${s.fehlend?` · <span class="warn">${fmt(s.fehlend)} fehlen</span> <button onclick="importStart(true)">Vom PC laden</button>`:''}</div>
+$('#app').innerHTML=kopfzeile('Mehr','',false)+`<main><div class="standk">${fmt(s.bilder)} Bilder · ${fmt(s.zugeordnet)} in Ordnern · ${fmt(s.ohne)} unsortiert${s.fehlend?` · <span class="warn">${fmt(s.fehlend)} fehlen</span> <button onclick="importStart(true);toast('Fehlende Bilder werden vom PC geladen …')">Vom PC laden</button>`:''}</div>
 ${EK.map(([g,ks])=>`<div class="kgr">${g}</div><div class="kgrid">${ks.map(([h,i,f,t,st,id])=>`<a class="kk" href="${h}"><div class="ic ${f}">${i}</div><b>${t}</b><span${id?` id="kk_${id}"`:''}>${st(s)}</span></a>`).join('')}</div>`).join('')}</main>`;
 // Stand von Erkennung und Kopieren nachladen, ohne die Anzeige aufzuhalten
 const pz=x=>x.gesamt?Math.min(100,Math.round(x.fertig*100/x.gesamt))+' %':'läuft';
@@ -379,7 +380,7 @@ try{const j=await api('/api/pc_merkmale');if(j.text==='PC nicht erreichbar')erg(
 let gsAn=false,gsGefragt=false,bildschirm=false;
 window.anlassen=function(an){if(an===bildschirm)return;bildschirm=an;try{Android.bildschirmAn(an)}catch(e){}}
 window.meldungFragen=function(){if(gsGefragt)return;gsGefragt=true;try{Android.meldungErlauben()}catch(e){}}
-window.gsHolen=async function(){if(location.hash!=='#/einst/gesichter'){clearInterval(gsTimer);return}let g;try{g=await api('/api/gesichter')}catch(e){return}const e=$('#gsstatus');if(!e)return;
+window.gsHolen=async function(){if(location.hash!=='#/einst/gesichter'){clearInterval(gsTimer);return}if(gesperrt)return;let g;try{g=await api('/api/gesichter')}catch(e){return}const e=$('#gsstatus');if(!e)return;
 const pz=g.gesamt?Math.min(100,Math.round(g.fertig*100/g.gesamt)):0;gsAn=g.an;
 e.innerHTML=(g.problem?`<div class="warn">${esc(g.problem)}</div>`:'')+(g.text?`<div style="font-size:14px">${g.laeuft?'⟳ ':''}${esc(g.text)}</div>`:'')+(g.laeuft&&g.gesamt?`<div class="balken"><div style="width:${pz}%"></div></div>`:'')+
 `<div style="margin-top:8px">${fmt(g.bilder)} Fotos geprüft · ${fmt(g.gesichter)} Gesichter · ${fmt(g.personen)} Personen · <b>${fmt(g.vorschlaege)} Vorschläge</b></div>`;
@@ -390,9 +391,9 @@ window.gsNeu=async function(){await api('/api/gesichter_neu_rechnen',{});toast('
 setInterval(async()=>{if(gesperrt||location.hash==='#/einst/gesichter')return;try{const g=await api('/api/gesichter');anlassen(!!g.laeuft&&!g.dienst)}catch(e){}},10000);
 // ---- Auf USB kopieren ----
 let exStand={};
-window.exportZiel=function(){toast('Ziel gespeichert');if(location.hash==='#/einst/usb')exHolen()}
+window.exportZiel=function(){if(gesperrt)return;toast('Ziel gespeichert');if(location.hash==='#/einst/usb')exHolen()}
 window.mb=function(b){return b>=1073741824?(b/1073741824).toFixed(1).replace('.',',')+' GB':Math.round(b/1048576)+' MB'}
-window.exHolen=async function(){if(location.hash!=='#/einst/usb'){clearInterval(exTimer);return}let x;try{x=await api('/api/export')}catch(e){return}exStand=x;const z=$('#exziel');if(!z)return;
+window.exHolen=async function(){if(location.hash!=='#/einst/usb'){clearInterval(exTimer);return}if(gesperrt)return;let x;try{x=await api('/api/export')}catch(e){return}exStand=x;const z=$('#exziel');if(!z)return;
 z.innerHTML=x.ziel?`Ziel: <b>${esc(x.zielname||'Datenträger')}</b> → „Galerie“`:'<span class="warn">Noch kein Ziel gewählt</span>';
 const u=$('#exunsort');if(u&&!u.dataset.g){u.checked=x.unsortiert;u.dataset.g=1}
 const k=$('#exknopf');k.textContent=x.laeuft?'⏸ Anhalten':(x.fertig&&x.fertig<x.gesamt?'▶ Weiter kopieren':'▶ Kopieren starten');
