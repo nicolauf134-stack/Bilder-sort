@@ -9,6 +9,11 @@
         android:maxSdkVersion="32" />
     <!-- Nur für die Übernahme vom PC im eigenen WLAN und die App-interne Anzeige -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Gesichtserkennung im Hintergrund weiterlaufen lassen (alles nur auf dem Handy) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:allowBackup="false"
@@ -38,5 +43,11 @@
             android:label="Rechner"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Gesichtserkennung im Hintergrund (unauffällige Meldung „Rechner“, nur solange sie arbeitet) -->
+        <service
+            android:name=".GesichterDienst"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>
