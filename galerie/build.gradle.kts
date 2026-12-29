@@ -1,5 +1,8 @@
+import java.net.URI
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.util.Base64
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
@@ -35,7 +38,7 @@ val gesichtModelleLaden = tasks.register("gesichtModelleLaden") {
             "w600k_r50.onnx" to "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"
         )
         fun pruefsumme(f: File): String {
-            val md = java.security.MessageDigest.getInstance("SHA-256")
+            val md = MessageDigest.getInstance("SHA-256")
             f.inputStream().use { i ->
                 val b = ByteArray(1 shl 16)
                 while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) }
@@ -45,11 +48,11 @@ val gesichtModelleLaden = tasks.register("gesichtModelleLaden") {
         if (dateien.all { (name, summe) -> File(ziel, name).let { it.isFile && pruefsumme(it) == summe } }) return@doLast
         ziel.mkdirs()
         val paket = File(temporaryDir, "buffalo_l.zip")
-        java.net.URI("https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip").toURL()
+        URI("https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip").toURL()
             .openStream().use { i -> paket.outputStream().use { o -> i.copyTo(o) } }
         if (pruefsumme(paket) != "80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f")
             throw GradleException("Gesichtserkennung: Modell-Paket hat eine falsche Prüfsumme")
-        java.util.zip.ZipFile(paket).use { z ->
+        ZipFile(paket).use { z ->
             for (e in z.entries()) {
                 val name = e.name.substringAfterLast('/')
                 if (name in dateien) z.getInputStream(e).use { i -> File(ziel, name).outputStream().use { o -> i.copyTo(o) } }
