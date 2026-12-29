@@ -27,7 +27,7 @@ try {
 // Die Dateien sind zu groß fürs Repo; sie werden geladen, mit Prüfsumme kontrolliert und als Assets eingepackt.
 val gesichtModelle: File = layout.buildDirectory.dir("gesichtModelle").get().asFile
 val gesichtModelleLaden = tasks.register("gesichtModelleLaden") {
-    outputs.dir(gesichtModelle)
+    // Keine Ausgabe deklariert: der Ordner wird als Asset-Quelle eingebunden; geprüft wird per Prüfsumme (s. u.)
     doLast {
         val ziel = File(gesichtModelle, "gesicht")
         val dateien = mapOf(
@@ -61,7 +61,10 @@ val gesichtModelleLaden = tasks.register("gesichtModelleLaden") {
         }
     }
 }
-tasks.named("preBuild") { dependsOn(gesichtModelleLaden) }
+// Vor dem Bauen und ausdrücklich vor dem Zusammenstellen der Assets laden (sonst fehlen die Modelle im Paket)
+tasks.configureEach {
+    if (name == "preBuild" || (name.startsWith("merge") && name.endsWith("Assets"))) dependsOn(gesichtModelleLaden)
+}
 
 android {
     namespace = "de.nico.bildgalerie"
