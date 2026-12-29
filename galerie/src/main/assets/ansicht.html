@@ -17,7 +17,7 @@ main{padding:16px 18px 40px;max-width:1500px;margin:0 auto}
 .ordner{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 .o{background:var(--panel);border:1px solid #232836;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .12s}
 .o:hover{transform:translateY(-2px);border-color:#3a4256}
-.o .bild{aspect-ratio:1;background:#10131a center/cover no-repeat}
+.o .bild{aspect-ratio:1;background:#10131a;overflow:hidden}.o .bild img{width:100%;height:100%;object-fit:cover;display:block}
 .o .t{padding:9px 11px}.o b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.o span{color:var(--muted);font-size:12.5px}
 .o.weg{opacity:.75}
 .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
@@ -55,7 +55,7 @@ main{padding:16px 18px 40px;max-width:1500px;margin:0 auto}
     const q = $('#suche').value.trim().toLowerCase();
     const os = D.ordner.map((o, i) => [o, i]).filter(([o]) => !q || o.name.toLowerCase().includes(q));
     $('#inhalt').innerHTML = os.length ? '<div class="ordner">' + os.map(([o, i]) =>
-      `<div class="o${o.weg ? ' weg' : ''}" data-i="${i}"><div class="bild"${o.fotos[0] ? ` style="background-image:url('${pfad(o, o.fotos[0]).replace(/'/g, '%27')}')"` : ''}></div>` +
+      `<div class="o${o.weg ? ' weg' : ''}" data-i="${i}"><div class="bild">${o.fotos[0] ? `<img loading="lazy" decoding="async" src="${pfad(o, o.fotos[0])}" alt="">` : ''}</div>` +
       `<div class="t"><b>${esc(o.name)}</b><span>${zahl(o.fotos.length)} Fotos</span></div></div>`).join('') + '</div>' : '<div class="leer">Kein Ordner gefunden.</div>';
     document.querySelectorAll('.o').forEach((e) => (e.onclick = () => { location.hash = 'o' + e.dataset.i; }));
     window.scrollTo(0, 0);
@@ -65,7 +65,7 @@ main{padding:16px 18px 40px;max-width:1500px;margin:0 auto}
     const o = D.ordner[i]; if (!o) return start();
     akt = o; liste = o.fotos; gezeigt = 0;
     $('#zurueck').style.display = ''; $('#suche').style.display = 'none'; $('#titel').textContent = o.name + ' · ' + zahl(o.fotos.length);
-    $('#inhalt').innerHTML = (o.weg ? '<p class="hin">Diese Fotos gibt es in der App nicht mehr. Sie bleiben hier sicher liegen.</p>' : '') +
+    $('#inhalt').innerHTML = (o.weg ? '<p class="hin">Diese Kopien gehören in der App zu keinem Ordner mehr: Das Foto wurde dort gelöscht oder aus einem Ordner genommen. Hier bleiben sie sicher liegen.</p>' : '') +
       (liste.length ? '<div class="fotos" id="raster"></div><div id="mehr" style="height:1px"></div>' : '<div class="leer">Keine Fotos in diesem Ordner.</div>');
     window.scrollTo(0, 0);
     if (!liste.length) return;
