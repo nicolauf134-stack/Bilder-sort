@@ -12,11 +12,9 @@ import android.database.sqlite.SQLiteOpenHelper
 import android.graphics.Bitmap
 import org.json.JSONObject
 import java.io.File
-import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
-import java.nio.channels.FileChannel
 import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -74,17 +72,12 @@ object Gesichter {
     private val pruefend = java.util.concurrent.atomic.AtomicBoolean(false)
     private val startend = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    private const val MODELL_FINDEN = "gesicht/det_10g.onnx"
     private const val MODELL_ABDRUCK = "gesicht/w600k_r50.onnx"
-    private const val GROESSE = 640          // Eingabe des Such-Modells (640×640)
     private const val LADEN = 1600           // Fotos werden auf höchstens 1600 Pixel verkleinert
-    private const val SCHWELLE = 0.5f        // ab hier gilt etwas als Gesicht
-    private const val UEBERLAPP = 0.4f       // doppelte Funde zusammenfassen
     private const val MIN_PIXEL = 24f        // kleinere Gesichter werden nicht ausgewertet
     private const val MAX_JE_BILD = 20
     private const val PRO_ORDNER_ERST = 20   // erst je Ordner die 20 neuesten Fotos lernen …
     private const val PRO_ORDNER = 80        // … später bis zu 80
-    private const val LEER = (0f - 127.5f) / 128f
 
     // Qualität: Vorbilder (aus den Ordnern) müssen gut sein, Fotos mit Vorschlag dürfen etwas schwächer sein
     private const val VB_SCORE = 0.6f
@@ -100,7 +93,7 @@ object Gesichter {
     private const val VORSCHLAG_MIN = 0.40f  // ab hier gibt es einen Vorschlag …
     private const val ABSTAND_MIN = 0.05f    // … wenn kein anderer Ordner fast genauso gut passt
 
-    private val AUSGESCHLOSSEN = setOf(SwipeOrdner.NAME, "Explizit")
+    private val AUSGESCHLOSSEN = setOf(SwipeOrdner.NAME, Gebiss.ORDNER, "Explizit")
 
     // Lage von Augen, Nase und Mundwinkeln im ausgerichteten 112×112-Bild (wie beim Training)
     private val ZIEL = floatArrayOf(
@@ -322,51 +315,18 @@ object Gesichter {
     private var umgebung: OrtEnvironment? = null
     private var finder: OrtSession? = null
     private var abdruck: OrtSession? = null
-    private var finderEingang = ""
+    private var suche: GesichtSuche? = null
     private var abdruckEingang = ""
     private val speicher = ArrayList<ByteBuffer>()
-    private var findDaten: FloatArray? = null
-    private var findPuffer: FloatBuffer? = null
 
     private fun modelleLaden(ctx: Context) {
         if (finder != null && abdruck != null) return
         val env = OrtEnvironment.getEnvironment()
         umgebung = env
-        val kerne = Runtime.getRuntime().availableProcessors()
-        fun sitzung(name: String): OrtSession {
-            val opt = OrtSession.SessionOptions()
-            try {
-                opt.setIntraOpNumThreads((kerne / 2).coerceIn(2, 4))
-                opt.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-                // Modell direkt aus dem App-Paket lesen (liegt dort ungepackt) – kein zweites Exemplar nötig
-                val puffer: ByteBuffer? = try {
-                    ctx.assets.openFd(name).use { fd ->
-                        FileInputStream(fd.fileDescriptor).channel
-                            .map(FileChannel.MapMode.READ_ONLY, fd.startOffset, fd.length)
-                    }
-                } catch (e: Exception) {
-                    null
-                }
-                if (puffer != null) {
-                    speicher += puffer
-                    return env.createSession(puffer, opt)
-                }
-                // Notlösung: einmal in den App-Speicher kopieren
-                val datei = File(ctx.noBackupFilesDir, name.substringAfterLast('/'))
-                if (!datei.isFile) {
-                    val tmp = File(datei.path + ".tmp")
-                    ctx.assets.open(name).use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
-                    tmp.renameTo(datei)
-                }
-                return env.createSession(datei.absolutePath, opt)
-            } finally {
-                opt.close()
-            }
-        }
-        val f = sitzung(MODELL_FINDEN)
+        val f = Modelle.sitzung(ctx, env, Modelle.FINDEN, speicher)
         finder = f
-        finderEingang = f.inputNames.first()
-        val a = sitzung(MODELL_ABDRUCK)
+        suche = GesichtSuche(env, f)
+        val a = Modelle.sitzung(ctx, env, MODELL_ABDRUCK, speicher)
         abdruck = a
         abdruckEingang = a.inputNames.first()
     }
@@ -377,12 +337,10 @@ object Gesichter {
         finder = null
         abdruck = null
         speicher.clear()
-        findDaten = null
-        findPuffer = null
+        suche = null
     }
 
     // ---------------- Ein Foto prüfen ----------------
-    private class Fund(val score: Float, val x1: Float, val y1: Float, val x2: Float, val y2: Float, val k: FloatArray)
     private class Ergebnis(
         val x: Float, val y: Float, val b: Float, val h: Float,
         val score: Float, val px: Float, val rest: Float, val emb: FloatArray
@@ -403,7 +361,7 @@ object Gesichter {
         if (w < 32 || h < 32) {
             bmp.recycle(); return emptyList()
         }
-        val funde = finden(bmp).filter { min(it.x2 - it.x1, it.y2 - it.y1) >= MIN_PIXEL }.take(MAX_JE_BILD)
+        val funde = suche!!.finden(bmp).filter { min(it.x2 - it.x1, it.y2 - it.y1) >= MIN_PIXEL }.take(MAX_JE_BILD)
         if (funde.isEmpty()) {
             bmp.recycle(); return emptyList()
         }
@@ -423,105 +381,6 @@ object Gesichter {
                 g.score, min(g.x2 - g.x1, g.y2 - g.y1), reste[i], emb[i]
             )
         }
-    }
-
-    /** Gesichter finden (SCRFD): Foto oben links in ein 640×640-Feld einpassen, Ausgaben auswerten, Doppelte entfernen */
-    private fun finden(bmp: Bitmap): List<Fund> {
-        val w = bmp.width
-        val h = bmp.height
-        val nw: Int
-        val nh: Int
-        if (h > w) {
-            nh = GROESSE; nw = max(1, (GROESSE.toLong() * w / h).toInt())
-        } else {
-            nw = GROESSE; nh = max(1, (GROESSE.toLong() * h / w).toInt())
-        }
-        val skala = nh.toFloat() / h
-        val klein = Bitmap.createScaledBitmap(bmp, nw, nh, true)
-        val px = IntArray(nw * nh)
-        klein.getPixels(px, 0, nw, 0, 0, nw, nh)
-        if (klein !== bmp) klein.recycle()
-
-        val fl = GROESSE * GROESSE
-        val daten = findDaten ?: FloatArray(3 * fl).also { findDaten = it }
-        java.util.Arrays.fill(daten, LEER)
-        for (y in 0 until nh) {
-            val von = y * nw
-            val nach = y * GROESSE
-            for (x in 0 until nw) {
-                val c = px[von + x]
-                val o = nach + x
-                daten[o] = (((c shr 16) and 255) - 127.5f) / 128f
-                daten[fl + o] = (((c shr 8) and 255) - 127.5f) / 128f
-                daten[2 * fl + o] = ((c and 255) - 127.5f) / 128f
-            }
-        }
-        val puffer = findPuffer
-            ?: ByteBuffer.allocateDirect(3 * fl * 4).order(ByteOrder.nativeOrder()).asFloatBuffer().also { findPuffer = it }
-        puffer.clear()
-        puffer.put(daten)
-        puffer.flip()
-
-        // Ausgaben nach ihrer Form zuordnen: Anzahl Ankerpunkte × (1 = Wert, 4 = Rahmen, 10 = fünf Punkte)
-        val aus = HashMap<String, FloatArray>()
-        OnnxTensor.createTensor(umgebung!!, puffer, longArrayOf(1, 3, GROESSE.toLong(), GROESSE.toLong())).use { t ->
-            finder!!.run(mapOf(finderEingang to t)).use { r ->
-                for (i in 0 until r.size()) {
-                    val v = r.get(i) as? OnnxTensor ?: continue
-                    val form = v.info.shape
-                    val d = if (form.isEmpty()) 1 else form[form.size - 1].toInt()
-                    val fb = v.floatBuffer
-                    val a = FloatArray(fb.remaining())
-                    fb.get(a)
-                    if (d > 0) aus["${a.size / d}:$d"] = a
-                }
-            }
-        }
-
-        val funde = ArrayList<Fund>()
-        for (s in intArrayOf(8, 16, 32)) {
-            val fw = GROESSE / s
-            val n = fw * fw * 2
-            val sc = aus["$n:1"] ?: continue
-            val bb = aus["$n:4"] ?: continue
-            val kp = aus["$n:10"] ?: continue
-            for (i in 0 until n) {
-                val score = sc[i]
-                if (score < SCHWELLE) continue
-                val zelle = i / 2
-                val cx = ((zelle % fw) * s).toFloat()
-                val cy = ((zelle / fw) * s).toFloat()
-                val k = FloatArray(10)
-                for (j in 0 until 5) {
-                    k[2 * j] = (cx + kp[i * 10 + 2 * j] * s) / skala
-                    k[2 * j + 1] = (cy + kp[i * 10 + 2 * j + 1] * s) / skala
-                }
-                funde += Fund(
-                    score,
-                    (cx - bb[i * 4] * s) / skala, (cy - bb[i * 4 + 1] * s) / skala,
-                    (cx + bb[i * 4 + 2] * s) / skala, (cy + bb[i * 4 + 3] * s) / skala, k
-                )
-            }
-        }
-        funde.sortByDescending { it.score }
-        val behalten = ArrayList<Fund>()
-        for (f in funde) {
-            var ok = true
-            for (g in behalten) {
-                val xx1 = max(f.x1, g.x1)
-                val yy1 = max(f.y1, g.y1)
-                val xx2 = min(f.x2, g.x2)
-                val yy2 = min(f.y2, g.y2)
-                val schnitt = max(0f, xx2 - xx1 + 1) * max(0f, yy2 - yy1 + 1)
-                val a1 = (f.x2 - f.x1 + 1) * (f.y2 - f.y1 + 1)
-                val a2 = (g.x2 - g.x1 + 1) * (g.y2 - g.y1 + 1)
-                if (schnitt / (a1 + a2 - schnitt) > UEBERLAPP) {
-                    ok = false; break
-                }
-            }
-            if (ok) behalten += f
-        }
-        return behalten
     }
 
     /**

@@ -97,6 +97,11 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                     if (f.exists()) bild(f.readBytes())
                     else store.erstesBild(pid)?.let { thumb(it) } ?: nichtGefunden()
                 }
+                uri == "/gebiss" -> {
+                    // Gebiss ausschneiden: gedrehter Ausschnitt eines Fotos für die Ansicht
+                    fun z(n: String) = s.parameters[n]!!.first().toDouble()
+                    bild(Gebiss.ansicht(ctx, z("id").toLong(), z("x"), z("y"), z("w"), z("b"), z("h"), z("max").toInt()), false)
+                }
                 uri.startsWith("/api/") -> {
                     val body = if (s.method == Method.POST) {
                         val m = HashMap<String, String>()
@@ -292,6 +297,10 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             "/api/gesichter_start" -> { Gesichter.einschalten(ctx); JSONObject().put("ok", true) }
             "/api/gesichter_pause" -> { Gesichter.pause(ctx); JSONObject().put("ok", true) }
             "/api/gesichter_neu_rechnen" -> { Gesichter.neuRechnenStart(ctx); JSONObject().put("ok", true) }
+            // Gebiss ausschneiden
+            "/api/gebiss" -> Gebiss.erkennen(ctx, param("id")!!.toLong())
+            "/api/gebiss_speichern" -> Gebiss.speichern(ctx, d)
+            "/api/gebiss_zu" -> { Gebiss.freigeben(); JSONObject().put("ok", true) }
             "/api/export" -> Export.status(ctx)
             "/api/export_start" -> { Export.start(ctx, d.optBoolean("unsortiert", true)); JSONObject().put("ok", true) }
             "/api/export_stopp" -> { Export.stoppen(); JSONObject().put("ok", true) }

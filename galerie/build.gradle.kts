@@ -26,7 +26,8 @@ try {
 
 // ---------------- Gesichtserkennung: Modelle beim Bauen laden ----------------
 // InsightFace „buffalo_l“ (offizielles Release auf GitHub): SCRFD-10G zum Finden der Gesichter und
-// ArcFace R50 (WebFace600K) für den Fingerabdruck. Lizenz der Modelle: nur private, nicht-kommerzielle Nutzung.
+// ArcFace R50 (WebFace600K) für den Fingerabdruck, dazu 2d106det (106 Gesichtspunkte) zum Ausschneiden des Gebisses.
+// Lizenz der Modelle: nur private, nicht-kommerzielle Nutzung.
 // Die Dateien sind zu groß fürs Repo; sie werden geladen, mit Prüfsumme kontrolliert und als Assets eingepackt.
 val gesichtModelle: File = layout.buildDirectory.dir("gesichtModelle").get().asFile
 val gesichtModelleLaden = tasks.register("gesichtModelleLaden") {
@@ -35,7 +36,8 @@ val gesichtModelleLaden = tasks.register("gesichtModelleLaden") {
         val ziel = File(gesichtModelle, "gesicht")
         val dateien = mapOf(
             "det_10g.onnx" to "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91",
-            "w600k_r50.onnx" to "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43"
+            "w600k_r50.onnx" to "4c06341c33c2ca1f86781dab0e829f88ad5b64be9fba56e56bc9ebdefc619e43",
+            "2d106det.onnx" to "f001b856447c413801ef5c42091ed0cd516fcd21f2d6b79635b1e733a7109dbf"
         )
         fun pruefsumme(f: File): String {
             val md = MessageDigest.getInstance("SHA-256")
@@ -77,8 +79,8 @@ android {
         applicationId = "de.nico.bildgalerie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "1.14.1"
+        versionCode = 27
+        versionName = "1.15.0"
         // Nur 64-Bit-ARM (alle aktuellen Handys): hält die App trotz Erkennungs-Bibliothek kleiner
         ndk { abiFilters.add("arm64-v8a") }
     }
