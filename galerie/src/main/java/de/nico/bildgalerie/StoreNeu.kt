@@ -78,7 +78,7 @@ fun Store.neuListe(): JSONArray {
             val o = JSONObject().put("id", id).put("name", c.getString(1)).put("t", c.getLong(2) / 1000)
                 .put("pc", c.getInt(4) == 1)
             if (!c.isNull(3) && c.getDouble(3) >= 0) o.put("s", c.getDouble(3))
-            val alle = JSONArray()
+            var alle = JSONArray()
             db.rawQuery(
                 """SELECT v.person_id, v.score, v.art FROM neu_vorschlag v JOIN persons p ON p.id=v.person_id AND p.unwichtig=0
                    WHERE v.image_id=? AND NOT EXISTS (SELECT 1 FROM nein x WHERE x.image_id=v.image_id AND x.person_id=v.person_id)
@@ -89,12 +89,29 @@ fun Store.neuListe(): JSONArray {
                     if (v.moveToFirst()) alle.put(JSONObject().put("person", v.getLong(0)).put("sim", v.getDouble(1)).put("art", ""))
                 }
             }
+            // Vorschlag aus der Gesichtserkennung am Handy kommt an die erste Stelle
+            gesichtVorschlag(db, id)?.let { gv ->
+                val neu = JSONArray().put(gv)
+                for (k in 0 until alle.length()) {
+                    val x = alle.getJSONObject(k)
+                    if (x.getLong("person") != gv.getLong("person")) neu.put(x)
+                }
+                alle = neu
+            }
             if (alle.length() > 0) o.put("vorschlag", alle.getJSONObject(0)).put("alle", alle)
             arr.put(o)
         }
     }
     return arr
 }
+
+/** Vorschlag der Gesichtserkennung am Handy für ein Bild (ohne abgelehnte, ohne „Unwichtig“) */
+private fun gesichtVorschlag(db: SQLiteDatabase, id: Long): JSONObject? =
+    db.rawQuery(
+        """SELECT g.person_id, g.sim FROM gesicht_vorschlag g JOIN persons p ON p.id=g.person_id AND p.unwichtig=0
+           WHERE g.image_id=? AND NOT EXISTS (SELECT 1 FROM nein x WHERE x.image_id=g.image_id AND x.person_id=g.person_id)""",
+        arrayOf(id.toString())
+    ).use { if (it.moveToFirst()) JSONObject().put("person", it.getLong(0)).put("sim", it.getDouble(1)).put("art", "Gesicht erkannt") else null }
 
 /** (Nummer, Pfad, Name) der neuen Fotos, die noch nicht beim PC sind */
 fun Store.neuNichtHochgeladen(): List<Triple<Long, String, String>> =
@@ -142,7 +159,7 @@ fun Store.idUmschreiben(alt: Long, neu: Long) = inTx { db ->
     if (alt == neu) return@inTx
     db.execSQL("DELETE FROM images WHERE id=? AND path IS NULL", arrayOf<Any>(neu))
     for (t in listOf("assign", "s_zuord", "neu", "neu_vorschlag", "schaerfe", "favorit", "vorschlag", "nein",
-        "papierkorb", "merkmal", "bild_tag")) {
+        "papierkorb", "merkmal", "bild_tag", "gesicht_vorschlag")) {
         db.execSQL("UPDATE OR REPLACE $t SET image_id=? WHERE image_id=?", arrayOf<Any>(neu, alt))
     }
     db.execSQL("UPDATE OR REPLACE images SET id=? WHERE id=?", arrayOf<Any>(neu, alt))
@@ -183,9 +200,10 @@ fun Store.details(id: Long): JSONObject {
     return o
 }
 
-/** Bester Vorschlag für ein Bild (mit Begründung, falls vom PC geprüft) */
+/** Bester Vorschlag für ein Bild (Gesichtserkennung am Handy zuerst, sonst vom PC mit Begründung) */
 fun Store.vorschlagVon(id: Long): JSONObject? {
     val db = db()
+    gesichtVorschlag(db, id)?.let { return it }
     db.rawQuery(
         """SELECT v.person_id, v.score, v.art FROM neu_vorschlag v JOIN persons p ON p.id=v.person_id
            WHERE v.image_id=? AND NOT EXISTS (SELECT 1 FROM nein x WHERE x.image_id=v.image_id AND x.person_id=v.person_id)
