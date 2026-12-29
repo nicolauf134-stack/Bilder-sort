@@ -77,8 +77,8 @@ android {
         applicationId = "de.nico.bildgalerie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "1.13.1"
+        versionCode = 25
+        versionName = "1.14.0"
         // Nur 64-Bit-ARM (alle aktuellen Handys): hält die App trotz Erkennungs-Bibliothek kleiner
         ndk { abiFilters.add("arm64-v8a") }
     }
