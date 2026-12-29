@@ -19,7 +19,7 @@ import kotlin.random.Random
  * Bilder im Papierkorb haben keinen Pfad (path = NULL) und tauchen deshalb in keiner Liste auf;
  * wo die Datei liegt, steht in der Tabelle papierkorb.
  */
-class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 4) {
+class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.db", null, 5) {
 
     companion object {
         @Volatile private var inst: Store? = null
@@ -41,6 +41,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         db.execSQL("CREATE INDEX a_p ON assign(person_id)")
         syncTabellen(db)
         zusatzTabellen(db)
+        gesichtTabellen(db)
     }
 
     private fun syncTabellen(db: SQLiteDatabase) {
@@ -66,6 +67,11 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         db.execSQL("CREATE TABLE IF NOT EXISTS schaerfe(image_id INTEGER PRIMARY KEY, wert REAL)")
     }
 
+    /** Vorschläge aus der Gesichtserkennung am Handy (ab Version 5). Die Gesichter selbst liegen in gesichter.db. */
+    private fun gesichtTabellen(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS gesicht_vorschlag(image_id INTEGER PRIMARY KEY, person_id INTEGER, sim REAL)")
+    }
+
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             syncTabellen(db)
@@ -75,6 +81,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
         }
         if (oldVersion < 3) merkmalTabellen(db)
         if (oldVersion < 4) zusatzTabellen(db)
+        if (oldVersion < 5) gesichtTabellen(db)
     }
 
     private inline fun <T> tx(block: (SQLiteDatabase) -> T): T {
@@ -119,7 +126,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
     /** Ersetzt alles durch die Sortierung vom PC. index: "name|größe" → Datei auf dem Handy. */
     fun importieren(personen: JSONArray, bilder: JSONArray, zuordnung: JSONArray, index: Map<String, File>): Pair<Int, Int> =
         tx { db ->
-            for (t in listOf("assign", "persons", "images", "s_pers", "s_zuord", "vorschlag", "nein")) db.execSQL("DELETE FROM $t")
+            for (t in listOf("assign", "persons", "images", "s_pers", "s_zuord", "vorschlag", "nein", "gesicht_vorschlag")) db.execSQL("DELETE FROM $t")
             for (i in 0 until personen.length()) {
                 val p = personen.getJSONObject(i)
                 val unw = p.optInt("unwichtig", 0)
@@ -171,9 +178,11 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
     fun anzahlZugeordnet() = long("""SELECT COUNT(DISTINCT a.image_id) FROM assign a JOIN persons p ON p.id=a.person_id
                                      JOIN images i ON i.id=a.image_id AND i.path IS NOT NULL WHERE p.unwichtig=0""")
     fun anzahlOhne() = long("SELECT COUNT(*) FROM images WHERE path IS NOT NULL AND id NOT IN (SELECT image_id FROM assign)")
-    fun anzahlVorschlaege() = long("""SELECT COUNT(*) FROM images i JOIN vorschlag v ON v.image_id=i.id
-                                      AND v.person_id IN (SELECT id FROM persons WHERE unwichtig=0)
-                                      WHERE i.path IS NOT NULL AND i.id NOT IN (SELECT image_id FROM assign)""")
+    fun anzahlVorschlaege() = long("""SELECT COUNT(*) FROM images i WHERE i.path IS NOT NULL AND i.id NOT IN (SELECT image_id FROM assign)
+                                      AND (EXISTS (SELECT 1 FROM vorschlag v WHERE v.image_id=i.id
+                                                   AND v.person_id IN (SELECT id FROM persons WHERE unwichtig=0))
+                                        OR EXISTS (SELECT 1 FROM gesicht_vorschlag g WHERE g.image_id=i.id
+                                                   AND g.person_id IN (SELECT id FROM persons WHERE unwichtig=0)))""")
     fun maxBild() = long("SELECT MAX(id) FROM images")
 
     fun personen(): JSONArray {
@@ -204,19 +213,23 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
            WHERE a.person_id=? AND i.path IS NOT NULL ORDER BY i.mtime DESC""", pid.toString()
     )
 
-    /** Nicht zugeordnete Bilder – solche mit Vorschlag zuerst (beste Übereinstimmung oben). Mit Zeit und Schärfe. */
+    /** Nicht zugeordnete Bilder – solche mit Vorschlag zuerst (beste Übereinstimmung oben). Mit Zeit und Schärfe.
+     *  Vorschlag aus der Gesichtserkennung am Handy geht vor, sonst der vom PC. */
     fun ohne(): JSONArray {
         val arr = JSONArray()
         readableDatabase.rawQuery(
-            """SELECT i.id, i.name, v.person_id, v.sim, i.mtime, s.wert FROM images i
+            """SELECT i.id, i.name, COALESCE(g.person_id, v.person_id), COALESCE(g.sim, v.sim), i.mtime, s.wert, g.person_id
+               FROM images i
                LEFT JOIN vorschlag v ON v.image_id=i.id AND v.person_id IN (SELECT id FROM persons)
+               LEFT JOIN gesicht_vorschlag g ON g.image_id=i.id AND g.person_id IN (SELECT id FROM persons)
                LEFT JOIN schaerfe s ON s.image_id=i.id
                WHERE i.path IS NOT NULL AND i.id NOT IN (SELECT image_id FROM assign)
-               ORDER BY v.sim IS NULL, v.sim DESC, i.mtime DESC""", null
+               ORDER BY COALESCE(g.sim, v.sim) IS NULL, COALESCE(g.sim, v.sim) DESC, i.mtime DESC""", null
         ).use { c ->
             while (c.moveToNext()) {
                 val o = JSONObject().put("id", c.getLong(0)).put("name", c.getString(1)).put("t", c.getLong(4) / 1000)
-                if (!c.isNull(2)) o.put("vorschlag", JSONObject().put("person", c.getLong(2)).put("sim", c.getDouble(3)))
+                if (!c.isNull(2)) o.put("vorschlag", JSONObject().put("person", c.getLong(2)).put("sim", c.getDouble(3))
+                    .put("art", if (c.isNull(6)) "" else "Gesicht erkannt"))
                 if (!c.isNull(5) && c.getDouble(5) >= 0) o.put("s", c.getDouble(5))
                 arr.put(o)
             }
@@ -289,6 +302,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
             db.execSQL("INSERT OR IGNORE INTO assign(image_id,person_id) VALUES(?,?)", arrayOf(id, nach))
             zMerk(db, id, nach, true, t)
             db.execSQL("DELETE FROM vorschlag WHERE image_id=?", arrayOf(id))
+            db.execSQL("DELETE FROM gesicht_vorschlag WHERE image_id=?", arrayOf(id))
         }
     }
 
@@ -315,6 +329,7 @@ class Store private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "galerie.d
     fun ablehnen(img: Long, pid: Long) = tx { db ->
         db.execSQL("INSERT OR IGNORE INTO nein(image_id,person_id) VALUES(?,?)", arrayOf(img, pid))
         db.execSQL("DELETE FROM vorschlag WHERE image_id=?", arrayOf(img))
+        db.execSQL("DELETE FROM gesicht_vorschlag WHERE image_id=? AND person_id=?", arrayOf(img, pid))
     }
 
     fun ablehnenZurueck(img: Long, pid: Long, sim: Double) = tx { db ->
