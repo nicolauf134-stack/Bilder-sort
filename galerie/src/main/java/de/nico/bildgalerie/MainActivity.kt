@@ -22,6 +22,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -150,8 +151,22 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    /** Zeitpunkt, seit dem die Auswahl des Datenträgers offen ist (dann nicht sperren – sie ist Teil der App) */
+    private var zielWahlSeit = 0L
+    private val baumWahl = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        val lange = zielWahlSeit > 0 && System.currentTimeMillis() - zielWahlSeit > 3 * 60 * 1000L
+        zielWahlSeit = 0L
+        if (uri != null) Thread {
+            try { Export.zielSetzen(applicationContext, uri) } catch (_: Exception) {}
+            runOnUiThread { if (::web.isInitialized && !webTot) web.evaluateJavascript("if(window.exportZiel)exportZiel()", null) }
+        }.start()
+        // War die Auswahl sehr lange offen (z. B. Handy weggelegt), sicherheitshalber wieder sperren
+        if (lange && ::web.isInitialized && !webTot) web.evaluateJavascript("if(window.sperren)sperren()", null)
+    }
+
     override fun onStop() {
         super.onStop()
+        if (zielWahlSeit > 0) return
         // Beim Verlassen der App sofort wieder als Taschenrechner sperren
         // (nicht, wenn nur das Studio geöffnet wurde – das sperrt selbst beim Verlassen)
         if (::web.isInitialized && !webTot && !StudioActivity.offen) web.evaluateJavascript("if(window.sperren)sperren()", null)
@@ -221,6 +236,13 @@ class MainActivity : ComponentActivity() {
             if (p.getBoolean("meldung_gefragt", false)) return@runOnUiThread
             p.edit().putBoolean("meldung_gefragt", true).apply()
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
+        }
+
+        /** Ordner bzw. USB-Stick wählen, auf den alle Fotos kopiert werden */
+        @JavascriptInterface
+        fun exportZielWaehlen() = runOnUiThread {
+            zielWahlSeit = System.currentTimeMillis()
+            try { baumWahl.launch(null) } catch (_: Exception) { zielWahlSeit = 0L }
         }
 
         /** Studio & KI-Assistent vom PC öffnen (über das WLAN) */

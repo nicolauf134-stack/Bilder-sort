@@ -289,99 +289,137 @@
   }, { passive: true });
 })();
 
-/* 1.12.1: PC-Adresse einfach austauschen (ohne Übernehmen/Zurückholen) und schnellere Reaktion */
+
+/* 1.14.0: „Mehr“ als Kacheln (jede Kachel eine kurze eigene Seite), Kopieren auf USB-Datenträger mit Fortsetzen,
+   schnellere Oberfläche. Ersetzt die früheren Einschübe für PC-Verbindung (1.12.1) und Gesichtserkennung (1.13.0). */
 (function () {
-  if (window.__pcVerbindung) return; window.__pcVerbindung = 1;
-  // --- schneller: keine teuren Unschärfe-Effekte beim Scrollen, sofortige Rückmeldung beim Antippen ---
+  if (window.__v114) return; window.__v114 = 1;
   const st = document.createElement('style');
-  st.textContent = 'html{touch-action:manipulation}*{-webkit-tap-highlight-color:transparent}' +
-    '.top,.leiste,nav,#lb .oben button,#lb .unten button,.vs,#sty .fuss button{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
-    '.top{background:rgba(11,13,18,.97)!important}' +
-    'button:active,.ph:active,.k:active,.exkachel:active,nav a:active{opacity:.6;transition:none!important}' +
-    '#pcverb .zeile2{display:flex;gap:8px;margin-top:8px}#pcverb .zeile2 button{flex:1}';
+  st.textContent = "html{touch-action:manipulation}*{-webkit-tap-highlight-color:transparent}*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.top{background:rgba(11,13,18,.97)!important}.ph img{transition:none!important}.ph{content-visibility:auto;contain-intrinsic-size:auto 130px}button:active,.ph:active,.k:active,.exkachel:active,nav a:active,.kk:active,.kachel:active,.zeile2:active,.chip:active{opacity:.6;transition:none!important}.standk{background:var(--panel);border:1px solid #232836;border-radius:14px;padding:10px 13px;font-size:13.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px;align-items:center}.standk button{padding:5px 10px;font-size:13px}.kgr{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:11px 4px 6px}.kgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kk{background:var(--panel);border:1px solid #232836;border-radius:16px;padding:9px 6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;color:inherit;text-decoration:none;min-height:84px;cursor:pointer}.kk .ic{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px}.kk b{font-size:13.5px;line-height:1.15;font-weight:600}.kk span{font-size:11.5px;color:var(--muted);line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exziel{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:14.5px}.exziel span{flex:1;min-width:0}.exziel button{padding:8px 12px}.exhaken{display:flex;align-items:center;gap:10px;font-size:14.5px;margin:10px 2px 4px}.exhaken input{width:22px;height:22px;margin:0;flex:none}.reihe2{display:flex;gap:8px;margin-top:6px}.reihe2 button{flex:1}.feld .voll+.voll{margin-top:8px}";
   document.head.appendChild(st);
+const EK=[
+ ['Fotos',[
+  ['#/neu','➕','g','Neu',s=>fmt(s.neu)+' neue'],
+  ['#/favoriten','♥','r','Favoriten',s=>fmt(s.favoriten)+' Bilder'],
+  ['#/papierkorb','🗑','r','Papierkorb',s=>fmt(s.papierkorb)+' Bilder'],
+  ['#/benennen','✏️','a','Benennen',s=>'der Reihe nach'],
+  ['#/einst/gesichter','🙂','b','Gesichter',s=>'…','gs'],
+  ['#/einst/schaerfe','◎','v','Bildschärfe',s=>s.schaerfe&&s.schaerfe.fehlt?fmt(s.schaerfe.fehlt)+' offen':'✓ gemessen']]],
+ ['Sichern',[
+  ['#/einst/usb','💾','g','Auf USB kopieren',s=>'…','usb'],
+  ['#/einst/sync','⟳','b','Mit PC abgleichen',s=>s.sync&&s.sync.laeuft?'⟳ läuft':'beide Richtungen'],
+  ['#/einst/sicherung','🛟','a','Handy-Sicherung',s=>s.handy&&s.handy.zuletzt?'✓ '+new Date(s.handy.zuletzt).toLocaleDateString('de'):'noch nie']]],
+ ['PC',[
+  ['#/einst/pc','🔌','b','PC-Verbindung',s=>s.pc?esc(s.pc):'nicht eingerichtet'],
+  ['#/einst/import','⇣','v','Vom PC übernehmen',s=>'Einrichten'],
+  ['#/einst/pcaufgaben','🧠','v','Am PC berechnen',s=>s.merkmale&&s.merkmale.anzahl?fmt(s.merkmale.anzahl)+' mit Merkmalen':'Merkmale & Ordner']]],
+ ['App',[
+  ['#/einst/quellen','📁','a','Bilder-Ordner',s=>s.zugriff?fmt(s.quellen.length)+' Ordner':'<span class="warn">Zugriff fehlt</span>'],
+  ['#/einst/pin','🔢','b','Geheimzahl',s=>'ändern']]]
+];
+const EB={
+ usb:['Auf USB kopieren',s=>`<div class="feld"><h3>💾 Alle Fotos auf einen Datenträger</h3>
+<div class="hinweis">USB-Stick oder Festplatte per USB-Kabel bzw. Adapter ans Handy stecken, <b>Ziel wählen</b> und dort den Datenträger antippen. Kopiert werden alle Fotos <b>1:1 mit ihren Ordnern</b> in den Ordner „Galerie“. Dazu kommt <b>„Fotos ansehen.html“</b>: am PC doppelt anklicken – dann siehst du alles wie in der App, ohne Installation und ohne Internet.</div>
+<div class="hinweis"><b>Anhalten</b> geht jederzeit. <b>Weiter</b> kopiert nur, was noch fehlt – kein Foto doppelt, keins geht verloren. Auf dem Handy wird nichts verändert, auf dem Datenträger nie ein Foto gelöscht. Läuft auch bei gesperrtem Handy weiter.</div>
+<div class="exziel"><span id="exziel">…</span><button onclick="Android.exportZielWaehlen()">Ziel wählen</button></div>
+<label class="exhaken"><input type="checkbox" id="exunsort"> Unsortierte Fotos auch kopieren</label>
+<button class="prim voll" id="exknopf" onclick="exKnopf()">▶ Kopieren starten</button>
+<div id="exstatus" style="margin-top:10px"></div></div>`,()=>{exHolen();exTimer=setInterval(exHolen,1000)}],
+ gesichter:['Gesichtserkennung',s=>`<div class="feld"><h3>🙂 Gesichtserkennung</h3>
+<div class="hinweis">Erkennt Gesichter direkt auf dem Handy und schlägt für unsortierte Fotos den passenden Personen-Ordner vor (⭐ in „Sortieren“, „Neu“ und beim Swipen). Läuft ohne Internet und ohne PC – Fotos und Gesichtsdaten verlassen das Handy nicht.</div>
+<div class="hinweis">Läuft auch bei gesperrter App weiter. Android zeigt dabei die unauffällige Meldung „Rechner“, bis alles geprüft ist.</div>
+<div id="gsstatus" class="hinweis" style="margin-top:8px">…</div>
+<button class="prim voll" id="gsknopf" onclick="gsKnopf()">▶ Einschalten</button><button class="voll" onclick="gsNeu()">↻ Vorschläge neu berechnen</button></div>`,()=>{gsHolen();gsTimer=setInterval(gsHolen,1500)}],
+ schaerfe:['Bildschärfe',s=>`<div class="feld"><h3>◎ Bildschärfe</h3><div class="hinweis">Die Schärfe der unsortierten Bilder wird direkt auf dem Handy gemessen (0 = sehr unscharf, 100 = sehr scharf). ${s.schaerfe&&s.schaerfe.fehlt?`Noch offen: ${fmt(s.schaerfe.fehlt)} Bilder.`:'<span class="ok">✓ Alle unsortierten Bilder gemessen.</span>'}</div>
+${s.schaerfe&&s.schaerfe.fehlt?`<button class="prim voll" onclick="api('/api/schaerfe',{}).then(()=>{toast('Schärfe wird berechnet …');route()})">◎ Schärfe jetzt berechnen</button>`:''}${s.schaerfe&&s.schaerfe.laeuft?`<div class="hinweis" style="margin-top:8px">⟳ läuft: ${fmt(s.schaerfe.fertig)} / ${fmt(s.schaerfe.gesamt)}</div>`:''}</div>`],
+ sync:['Mit PC abgleichen',s=>`<div class="feld"><h3>⟳ Mit PC synchronisieren</h3><div class="hinweis">Gleicht in <b>beide Richtungen</b> ab: Umbenennen, Zuordnen, Verschieben, Zusammenführen, gelöschte und neue Ordner. Bei Widersprüchen gewinnt die neuere Änderung. Dabei kommen auch die ⭐ Vorschläge vom PC. Passiert auch automatisch beim Öffnen, wenn der PC erreichbar ist.</div>
+<button class="prim voll" onclick="syncStart({})">⟳ Jetzt synchronisieren</button>
+<div id="syncinfo" style="margin-top:10px">${s.sync&&s.sync.text?`<div class="hinweis" style="margin:0">${esc(s.sync.text)}</div>`:''}</div></div>`],
+ sicherung:['Handy-Sicherung',s=>`<div class="feld"><h3>🛟 Handy-Sicherung am PC</h3><div class="hinweis">Beim Synchronisieren speichert der PC alles, was nur auf dem Handy ist: Geheimzahl, Bilder-Ordner, Ordner und Zuordnungen, ♥ Favoriten, Ordner-Bilder, Papierkorb-Liste und „Neu“. <b>Nach einer Neuinstallation:</b> unter „PC-Verbindung“ Adresse und Code eintragen und hier „Zurückholen“ tippen.</div>
+<div class="hinweis" style="margin:0 2px 8px">${s.handy&&s.handy.zuletzt?`<span class="ok">✓ Zuletzt gesichert: ${new Date(s.handy.zuletzt).toLocaleString('de',{dateStyle:'medium',timeStyle:'short'})}</span>`:'Von diesem Handy noch nicht gesichert.'}${s.handy&&!s.handy.erlaubt?'<br><span class="warn">Automatisches Sichern ist aus, weil die App neu installiert wurde – erst „Zurückholen“ (oder „Jetzt sichern“, wenn du neu anfangen willst).</span>':''}</div>
+<input type="hidden" id="pc" value="${esc(s.pc)}"><input type="hidden" id="code" value="${esc(s.code)}"><button class="voll" onclick="hsSichern()">⇡ Jetzt sichern</button><button class="prim voll" onclick="hsZurueck()">↺ Vom PC zurückholen</button><div id="hs" style="margin-top:10px"></div></div>`],
+ pc:['PC-Verbindung',s=>`<div class="feld"><h3>🔌 PC-Verbindung</h3><div class="hinweis">Adresse und Code stehen am PC im schwarzen Fenster. Hat sich die Adresse geändert: neu eintragen und <b>Speichern</b> – Fotos, Ordner und Sortierung bleiben dabei unverändert.</div>
+<input id="pc" placeholder="PC-Adresse, z. B. 192.168.178.20:8765" value="${esc(s.pc)}" inputmode="url"><input id="code" placeholder="Code" value="${esc(s.code)}" inputmode="numeric">
+<div class="reihe2"><button class="prim" onclick="pcSpeichern()">💾 Speichern & testen</button></div><div id="pcerg" style="margin-top:8px"></div></div>`],
+ import:['Vom PC übernehmen',s=>`<div class="feld"><h3>⇣ Sortierung vom PC übernehmen</h3><div class="hinweis">Lädt die komplette Sortierung vom PC (Ordner, Namen, Zuordnungen) und <b>ersetzt</b> die Sortierung in der App. Fehlende Bilder werden vom PC geladen. Nur zum Einrichten nötig – nicht, wenn sich nur die PC-Adresse geändert hat (dafür „PC-Verbindung“).</div>
+<div class="hinweis" style="margin:0 2px 8px">PC: <b>${s.pc?esc(s.pc):'noch nicht eingetragen'}</b></div>
+<input type="hidden" id="pc" value="${esc(s.pc)}"><input type="hidden" id="code" value="${esc(s.code)}"><button class="prim voll" onclick="importStart(false)">⇣ Sortierung vom PC übernehmen</button>
+${s.fehlend?`<button class="voll" onclick="importStart(true)">Nur die ${fmt(s.fehlend)} fehlenden Bilder laden</button>`:''}<div id="imp" style="margin-top:10px"></div></div>`,s=>importAnzeige(s.import)],
+ pcaufgaben:['Am PC berechnen',s=>`<div class="feld"><h3>🧠 Merkmale & ähnliche Bilder</h3><div class="hinweis">Der PC berechnet für jedes Bild Fingerabdrücke und Merkmale (Brille, Lächeln, Strand …). Danach gibt es bei jedem Foto „≈ Ähnliche“ und „ℹ Infos“ sowie die Suche. Der erste Durchlauf dauert <b>einmalig mehrere Stunden</b>, der PC muss dabei an bleiben.</div>
+<div class="hinweis" style="margin:0 2px 8px">In der App: ${s.merkmale&&s.merkmale.anzahl?`<span class="ok">✓ ${fmt(s.merkmale.anzahl)} Bilder mit Merkmalen</span>`:'noch keine Merkmale geladen'}</div>
+<button class="prim voll" onclick="if(confirm('Am PC die Merkmale aller Bilder berechnen? Einmalig mehrere Stunden – PC und PC-Programm müssen so lange laufen. Danach einmal synchronisieren.'))syncStart({merkmale:true})">🧠 Merkmale am PC berechnen</button>
+<button class="voll" onclick="pcMerkmale()">Fortschritt am PC anzeigen</button><div id="pcm" style="margin-top:8px"></div></div>
+<div class="feld"><h3>Am PC sortieren lassen</h3><div class="hinweis">Diese Aufgaben erledigt das PC-Programm. Danach einmal synchronisieren.</div>
+<button class="voll" onclick="if(confirm('Am PC alle Gesichter, die zu keinem bestehenden Ordner passen, nach Ähnlichkeit in neue Ordner (Neu_001 …) packen? Bestehende Ordner bleiben, wie sie sind.'))syncStart({rest:true})">Übrige ähnliche Gesichter in neue Ordner</button>
+<button class="voll" onclick="if(confirm('Am PC alle NICHT zugeordneten Bilder nach Nacktheit durchsuchen und Treffer in den abgetrennten Ordner „Explizit“ legen? Bilder, die schon in einem Ordner sind, bleiben unberührt.'))syncStart({explizit:true})">🔞 Explizit trennen</button></div>`],
+ quellen:['Bilder-Ordner',s=>`<div class="feld"><h3>Speicherzugriff</h3>${s.zugriff?'<div class="ok">✓ Erlaubt</div>':'<div class="hinweis">Nötig, damit die App deine (auch versteckten) Bilder lesen und gelöschte Bilder in den Papierkorb legen kann.</div><button class="prim voll" onclick="Android.zugriffAnfragen()">Zugriff erlauben</button>'}</div>
+<div class="feld"><h3>📁 Bilder-Ordner auf dem Handy</h3><div class="hinweis">Wo liegen deine Fotos? z. B. <b>.privacy_safe/picture</b> (🔒 = versteckt, steht oben in der Liste). Die Bilder werden nur gelesen.</div>
+${s.quellen.map(q=>`<div class="it"><span>📁 ${esc(q.replace(/^\/storage\/emulated\/0/,'Interner Speicher'))}</span><button class="c rot" style="padding:6px 10px" onclick="quelleWeg(${esc(JSON.stringify(q))})">✕</button></div>`).join('')||'<div class="warn">Noch kein Ordner gewählt.</div>'}
+<button class="voll" onclick="Android.ordnerWaehlen()" style="margin-top:8px">＋ Ordner wählen</button></div>`],
+ pin:['Geheimzahl',s=>`<div class="feld"><h3>🔢 Taschenrechner-Geheimzahl</h3><div class="hinweis">Die App sieht aus wie ein Taschenrechner. Geheimzahl eintippen und <b>=</b> drücken öffnet die Galerie. Beim Verlassen sperrt sie sich wieder.</div>
+<input id="pinalt" placeholder="Bisherige Geheimzahl" inputmode="numeric" type="password"><input id="pinneu" placeholder="Neue Geheimzahl (4–10 Ziffern)" inputmode="numeric" type="password">
+<button class="prim voll" onclick="pinAendern()">Geheimzahl ändern</button></div>`]
+};
+  let gsTimer = null, exTimer = null;
+window.zeigeEinst=async function(b){b=b||(location.hash.match(/^#\/einst\/(\w+)/)||[])[1];nav(5);leiste(null);ansichtNeu=()=>zeigeEinst(b);clearInterval(gsTimer);clearInterval(exTimer);const s=await status();
+if(b&&EB[b]){const e=EB[b];$('#app').innerHTML=kopfzeile(e[0],'',true)+`<main>${e[1](s)}</main>`;if(e[2])e[2](s);window.scrollTo(0,0);return}
+$('#app').innerHTML=kopfzeile('Mehr','',false)+`<main><div class="standk">${fmt(s.bilder)} Bilder · ${fmt(s.zugeordnet)} in Ordnern · ${fmt(s.ohne)} unsortiert${s.fehlend?` · <span class="warn">${fmt(s.fehlend)} fehlen</span> <button onclick="importStart(true)">Vom PC laden</button>`:''}</div>
+${EK.map(([g,ks])=>`<div class="kgr">${g}</div><div class="kgrid">${ks.map(([h,i,f,t,st,id])=>`<a class="kk" href="${h}"><div class="ic ${f}">${i}</div><b>${t}</b><span${id?` id="kk_${id}"`:''}>${st(s)}</span></a>`).join('')}</div>`).join('')}</main>`;
+// Stand von Erkennung und Kopieren nachladen, ohne die Anzeige aufzuhalten
+const pz=x=>x.gesamt?Math.min(100,Math.round(x.fertig*100/x.gesamt))+' %':'läuft';
+api('/api/gesichter').then(g=>{const e=$('#kk_gs');if(e)e.textContent=g.laeuft?'⟳ '+pz(g):g.an?fmt(g.vorschlaege)+' Vorschläge':'aus'}).catch(()=>{});
+api('/api/export').then(x=>{const e=$('#kk_usb');if(e)e.textContent=x.laeuft?'⟳ '+pz(x):x.zuletzt?'✓ '+new Date(x.zuletzt).toLocaleDateString('de'):x.ziel?'bereit':'Ziel wählen'}).catch(()=>{})};
+window.pcDaten=function(){const a=$('#pc'),c=$('#code');return{pc:(a?a.value:(STATUS&&STATUS.pc)||'').trim(),code:(c?c.value:(STATUS&&STATUS.code)||'').trim()}}
+window.pcSpeichern=async function(){const {pc,code}=pcDaten(),erg=(t,ok)=>{$('#pcerg').innerHTML=`<div class="${ok?'ok':'warn'}" style="font-size:14px">${t}</div>`};
+if(!pc){erg('Bitte die PC-Adresse eintragen, z. B. 192.168.178.20:8765');return}
+if(!/^(https?:\/\/)?[a-z0-9.\-]+(:\d{2,5})?\/?$/i.test(pc)){erg('Die Adresse sieht nicht richtig aus. Beispiel: 192.168.178.20:8765');return}
+await api('/api/einstellungen',{pc,code});erg('✓ Gespeichert. Teste die Verbindung …',true);
+try{const j=await api('/api/pc_merkmale');if(j.text==='PC nicht erreichbar')erg('✕ PC nicht erreichbar. Läuft das Programm am PC, ist das Handy im selben WLAN und stimmen Adresse und Code?');else erg('✓ Gespeichert – die Verbindung zum PC klappt.',true)}catch(e){erg('✕ Test fehlgeschlagen')}status()}
+// ---- Gesichtserkennung ----
+let gsAn=false,gsGefragt=false,bildschirm=false;
+window.anlassen=function(an){if(an===bildschirm)return;bildschirm=an;try{Android.bildschirmAn(an)}catch(e){}}
+window.meldungFragen=function(){if(gsGefragt)return;gsGefragt=true;try{Android.meldungErlauben()}catch(e){}}
+window.gsHolen=async function(){if(location.hash!=='#/einst/gesichter'){clearInterval(gsTimer);return}let g;try{g=await api('/api/gesichter')}catch(e){return}const e=$('#gsstatus');if(!e)return;
+const pz=g.gesamt?Math.min(100,Math.round(g.fertig*100/g.gesamt)):0;gsAn=g.an;
+e.innerHTML=(g.problem?`<div class="warn">${esc(g.problem)}</div>`:'')+(g.text?`<div style="font-size:14px">${g.laeuft?'⟳ ':''}${esc(g.text)}</div>`:'')+(g.laeuft&&g.gesamt?`<div class="balken"><div style="width:${pz}%"></div></div>`:'')+
+`<div style="margin-top:8px">${fmt(g.bilder)} Fotos geprüft · ${fmt(g.gesichter)} Gesichter · ${fmt(g.personen)} Personen · <b>${fmt(g.vorschlaege)} Vorschläge</b></div>`;
+$('#gsknopf').textContent=g.an?'⏸ Pause':(g.bilder?'▶ Weiter':'▶ Einschalten');if(g.an)meldungFragen();anlassen(!!g.laeuft&&!g.dienst)}
+window.gsKnopf=async function(){if(!gsAn)meldungFragen();await api(gsAn?'/api/gesichter_pause':'/api/gesichter_start',{});gsHolen()}
+window.gsNeu=async function(){await api('/api/gesichter_neu_rechnen',{});toast('Vorschläge werden neu berechnet …');setTimeout(gsHolen,1500)}
+// Läuft die Erkennung ausnahmsweise ohne Hintergrund-Dienst, den Bildschirm anlassen – auch außerhalb dieser Seite
+setInterval(async()=>{if(gesperrt||location.hash==='#/einst/gesichter')return;try{const g=await api('/api/gesichter');anlassen(!!g.laeuft&&!g.dienst)}catch(e){}},10000);
+// ---- Auf USB kopieren ----
+let exStand={};
+window.exportZiel=function(){toast('Ziel gespeichert');if(location.hash==='#/einst/usb')exHolen()}
+window.mb=function(b){return b>=1073741824?(b/1073741824).toFixed(1).replace('.',',')+' GB':Math.round(b/1048576)+' MB'}
+window.exHolen=async function(){if(location.hash!=='#/einst/usb'){clearInterval(exTimer);return}let x;try{x=await api('/api/export')}catch(e){return}exStand=x;const z=$('#exziel');if(!z)return;
+z.innerHTML=x.ziel?`Ziel: <b>${esc(x.zielname||'Datenträger')}</b> → „Galerie“`:'<span class="warn">Noch kein Ziel gewählt</span>';
+const u=$('#exunsort');if(u&&!u.dataset.g){u.checked=x.unsortiert;u.dataset.g=1}
+const k=$('#exknopf');k.textContent=x.laeuft?'⏸ Anhalten':(x.fertig&&x.fertig<x.gesamt?'▶ Weiter kopieren':'▶ Kopieren starten');
+const pz=x.gesamt?Math.min(100,Math.round(x.fertig*100/x.gesamt)):0;
+$('#exstatus').innerHTML=(x.problem?`<div class="warn">${esc(x.problem)}</div>`:'')+(x.text?`<div style="font-size:14px">${x.laeuft?'⟳ ':''}${esc(x.text)}</div>`:'')+
+(x.laeuft&&x.gesamt?`<div class="balken"><div style="width:${pz}%"></div></div><div class="hinweis" style="margin:6px 0 0">${pz} % · ${fmt(x.neu)} neu kopiert · ${mb(x.bytes)}</div>`:'')+
+(x.zuletzt&&!x.laeuft?`<div class="ok" style="margin-top:6px;font-size:14px">✓ Zuletzt vollständig: ${new Date(x.zuletzt).toLocaleString('de',{dateStyle:'medium',timeStyle:'short'})}</div>`:'')}
+window.exKnopf=async function(){const x=exStand||{};if(x.laeuft){await api('/api/export_stopp',{});toast('Wird angehalten …')}else if(!x.ziel){Android.exportZielWaehlen();return}else{await api('/api/export_start',{unsortiert:!!($('#exunsort')||{}).checked});toast('Kopieren läuft …')}setTimeout(exHolen,300)}
 
-  // --- Einrichten: eigener Bereich „PC-Verbindung“ ganz oben ---
-  function einbauen() {
-    const pc = document.getElementById('pc'), code = document.getElementById('code');
-    if (!pc || !code || document.getElementById('pcverb')) return;
-    const altFeld = pc.closest('.feld'), main = altFeld && altFeld.parentElement; if (!main) return;
-    const f = document.createElement('div'); f.className = 'feld'; f.id = 'pcverb';
-    f.innerHTML = '<h3>🔌 PC-Verbindung</h3><div class="hinweis">Hat sich die Adresse des PCs geändert? Neue Adresse eintragen und <b>Speichern</b> tippen. ' +
-      'Fotos, Ordner, Sortierung und Favoriten auf dem Handy bleiben dabei unverändert. Die Adresse steht am PC im schwarzen Fenster.</div>' +
-      '<div class="zeile2"><button class="prim" id="pcspeichern">💾 Speichern</button><button id="pctesten">📡 Verbindung testen</button></div><div id="pcerg" style="margin-top:8px"></div>';
-    const erstes = main.querySelector('.feld'); main.insertBefore(f, erstes);
-    f.insertBefore(code, f.querySelector('.zeile2')); f.insertBefore(pc, code);
-    const h = altFeld.querySelector('.hinweis'); if (h) h.innerHTML = 'Lädt die komplette Sortierung vom PC und <b>ersetzt</b> die Sortierung in der App. Adresse und Code stehen oben unter „PC-Verbindung“. Nur zum Einrichten nötig – nicht, wenn sich nur die Adresse geändert hat.';
-    const erg = (t, ok) => { document.getElementById('pcerg').innerHTML = `<div class="${ok ? 'ok' : 'warn'}" style="font-size:14px">${t}</div>` };
-    const speichern = async () => {
-      const a = pc.value.trim(), c = code.value.trim();
-      if (!a) { erg('Bitte die PC-Adresse eintragen, z. B. 192.168.178.20:8765'); return false }
-      if (!/^(https?:\/\/)?[a-z0-9.\-]+(:\d{2,5})?\/?$/i.test(a)) { erg('Die Adresse sieht nicht richtig aus. Beispiel: 192.168.178.20:8765'); return false }
-      await api('/api/einstellungen', { pc: a, code: c }); return true };
-    document.getElementById('pcspeichern').onclick = async () => { if (await speichern()) { erg('✓ Gespeichert. Teste die Verbindung …', true); teste() } };
-    const teste = async () => { try { const j = await api('/api/pc_merkmale');
-      if (j.text === 'PC nicht erreichbar') erg('✕ PC nicht erreichbar. Läuft das Programm am PC, ist das Handy im selben WLAN und stimmen Adresse und Code?');
-      else if (j.text === 'PC-Adresse fehlt') erg('Bitte zuerst eine Adresse speichern.');
-      else erg('✓ Verbindung zum PC klappt.', true) } catch (e) { erg('✕ Test fehlgeschlagen') } };
-    document.getElementById('pctesten').onclick = async () => { erg('Prüfe …', true); if (await speichern()) teste() };
-  }
-  new MutationObserver(einbauen).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
-  einbauen();
-})();
-
-/* 1.13.0: Gesichtserkennung direkt auf dem Handy (Einrichten → „Gesichtserkennung“) */
-(function () {
-  if (window.__gesichter) return; window.__gesichter = 1;
-  let timer = null, bildschirm = false, gefragt = false;
-  // Einmal fragen, ob die unauffällige Meldung „Rechner“ gezeigt werden darf (die App fragt höchstens einmal überhaupt)
-  const meldungFragen = () => { if (gefragt) return; gefragt = true; try { if (window.Android && Android.meldungErlauben) Android.meldungErlauben() } catch (e) {} };
-  const anlassen = (an) => { if (an === bildschirm) return; bildschirm = an; try { if (window.Android && Android.bildschirmAn) Android.bildschirmAn(an) } catch (e) {} };
-  function malen(s) {
-    const e = document.getElementById('gsstatus');
-    if (!e) { if (timer) { clearInterval(timer); timer = null } anlassen(false); return }
-    const pz = s.gesamt ? Math.min(100, Math.round(s.fertig * 100 / s.gesamt)) : 0;
-    e.innerHTML = (s.problem ? `<div class="warn">${esc(s.problem)}</div>` : '') +
-      (s.text ? `<div style="font-size:14px">${s.laeuft ? '⟳ ' : ''}${esc(s.text)}</div>` : '') +
-      (s.laeuft && s.gesamt ? `<div class="balken"><div style="width:${pz}%"></div></div>` : '') +
-      `<div style="margin-top:8px">${fmt(s.bilder)} Fotos geprüft · ${fmt(s.gesichter)} Gesichter · ${fmt(s.personen)} Personen erkannt · <b>${fmt(s.vorschlaege)} Vorschläge</b></div>`;
-    const k = document.getElementById('gsknopf');
-    if (k) k.textContent = s.an ? '⏸ Pause' : (s.bilder ? '▶ Weiter' : '▶ Einschalten');
-    anlassen(!!s.laeuft && !s.dienst);   // nur nötig, wenn Android den Hintergrund-Dienst nicht erlaubt hat
-    if (s.an) meldungFragen();
-    if (!s.laeuft && timer) { clearInterval(timer); timer = null }
-  }
-  async function holen() { try { malen(await api('/api/gesichter')) } catch (e) {} }
-  const beobachten = () => { if (!timer) timer = setInterval(holen, 1500) };
-  function einbauen() {
-    const pc = document.getElementById('pc');
-    if (!pc || document.getElementById('gsfeld')) return;
-    const nach = document.getElementById('pcverb') || pc.closest('.feld'); if (!nach) return;
-    const f = document.createElement('div'); f.className = 'feld'; f.id = 'gsfeld';
-    f.innerHTML = '<h3>🙂 Gesichtserkennung</h3><div class="hinweis">Erkennt Gesichter direkt auf dem Handy und schlägt für unsortierte Fotos ' +
-      'den passenden Personen-Ordner vor (⭐ in „Sortieren“, „Neu“ und beim Swipen). Läuft ohne Internet und ohne PC – die Fotos und ' +
-      'die Gesichtsdaten verlassen das Handy nicht. Gelernt wird aus Ordnern, in denen eine Person klar überwiegt.</div>' +
-      '<div class="hinweis" style="margin-top:6px">Der erste Durchlauf dauert je nach Anzahl der Fotos eine Weile – am besten am Ladekabel. ' +
-      'Er läuft auch weiter, wenn die App gesperrt oder der Bildschirm aus ist; Android zeigt dabei eine unauffällige Meldung „Rechner“, ' +
-      'die wieder verschwindet, sobald alles geprüft ist. Danach werden nur noch neue Fotos geprüft.</div>' +
-      '<div id="gsstatus" class="hinweis" style="margin-top:8px">…</div>' +
-      '<button class="prim voll" id="gsknopf" style="margin-top:8px">▶ Einschalten</button>' +
-      '<button class="voll" id="gsneu" style="margin-top:6px">↻ Vorschläge neu berechnen</button>';
-    nach.insertAdjacentElement('afterend', f);
-    document.getElementById('gsknopf').onclick = async () => {
-      const s = await api('/api/gesichter');
-      if (!s.an) meldungFragen();
-      await api(s.an ? '/api/gesichter_pause' : '/api/gesichter_start', {});
-      holen(); beobachten();
-    };
-    document.getElementById('gsneu').onclick = async () => {
-      await api('/api/gesichter_neu_rechnen', {}); toast('Vorschläge werden neu berechnet …');
-      setTimeout(holen, 1500); setTimeout(holen, 5000);
-    };
-    holen(); beobachten();
-  }
-  new MutationObserver(einbauen).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
-  einbauen();
-  // Läuft die Erkennung (z. B. nach dem App-Start mit neuen Fotos), Bildschirm anlassen, auch außerhalb von Einrichten
-  setInterval(async () => { if (timer) return; try { const s = await api('/api/gesichter'); anlassen(!!s.laeuft && !s.dienst) } catch (e) {} }, 10000);
+  // Unterseiten „#/einst/…“ selbst anzeigen, alles andere wie bisher
+  const altRoute = window.route;
+  window.removeEventListener('hashchange', altRoute);
+  window.route = function () {
+    const m = (location.hash || '').match(/^#\/einst\/(\w+)$/);
+    if (!m) return altRoute();
+    if (gesperrt) return;
+    try { lbZu(); infoZu(); menuZu(); if ($('#sty').style.display === 'flex') stZu(); $('#pk').style.display = 'none';
+      clearInterval(schTimer); clearInterval(neuTimer); auswahl = false; auswahlLeisteHtml = '' } catch (e) {}
+    zeigeEinst(m[1]);
+  };
+  window.addEventListener('hashchange', window.route);
+  window.beiRueckkehr = function () { if (gesperrt) return; if (/^#\/einst/.test(location.hash)) zeigeEinst() };
+  window.ordnerGewaehlt = function () { toast('Ordner gewählt'); if (/^#\/einst/.test(location.hash)) zeigeEinst() };
+  // Beispiel-Suchbegriffe neutral halten
+  const neutral = () => { const e = document.getElementById('sq'); if (e) e.placeholder = 'z. B. Brille, Strand, Lächeln …';
+    const w = document.createTreeWalker(document.getElementById('app') || document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.includes('Zahnspange …')) n.nodeValue = n.nodeValue.replace('Strand, Zahnspange …', 'Strand, Lächeln …') };
+  for (const f of ['zeigeSuche', 'zeigeStart']) { const alt = window[f]; if (typeof alt === 'function') window[f] = async function () { const r = await alt.apply(this, arguments); try { neutral() } catch (e) {} return r } }
+  if (/^#\/einst/.test(location.hash) && !gesperrt) route();
 })();

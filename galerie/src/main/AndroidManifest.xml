@@ -49,5 +49,11 @@
             android:name=".GesichterDienst"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Alle Fotos auf einen Datenträger kopieren (läuft auch bei gesperrtem Handy weiter) -->
+        <service
+            android:name=".ExportDienst"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

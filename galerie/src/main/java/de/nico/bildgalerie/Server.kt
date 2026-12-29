@@ -292,6 +292,9 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             "/api/gesichter_start" -> { Gesichter.einschalten(ctx); JSONObject().put("ok", true) }
             "/api/gesichter_pause" -> { Gesichter.pause(ctx); JSONObject().put("ok", true) }
             "/api/gesichter_neu_rechnen" -> { Gesichter.neuRechnenStart(ctx); JSONObject().put("ok", true) }
+            "/api/export" -> Export.status(ctx)
+            "/api/export_start" -> { Export.start(ctx, d.optBoolean("unsortiert", true)); JSONObject().put("ok", true) }
+            "/api/export_stopp" -> { Export.stoppen(); JSONObject().put("ok", true) }
             "/api/verschieben" -> { store.verschieben(d.getLong("von"), d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
             "/api/entfernen" -> { store.entfernen(d.getLong("person"), ids(d)); JSONObject().put("ok", true) }
             "/api/hinzufuegen" -> { store.hinzufuegen(d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
