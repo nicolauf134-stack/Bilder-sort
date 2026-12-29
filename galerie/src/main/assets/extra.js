@@ -210,6 +210,7 @@
       k('☀️', 'Heller', `menuZu();verbessern2(${id},'hell')`) +
       k('🔪', 'Schärfer', `menuZu();verbessern2(${id},'scharf')`) +
       k('🌅', 'Wärmer', `menuZu();verbessern2(${id},'warm')`) +
+      k('🦷', 'Gebiss', `menuZu();gebissAuf(${id})`) +
       k('⚔️', 'Im Duell', `menuZu();lbZu();duellMit2(${id})`) +
       k('🗑️', 'Löschen', `menuLoeschen(${id})`, 'rot') +
       '</div>' +
@@ -423,4 +424,188 @@ window.exKnopf=async function(){const x=exStand||{};if(x.laeuft){await api('/api
     for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.includes('Zahnspange …')) n.nodeValue = n.nodeValue.replace('Strand, Zahnspange …', 'Strand, Lächeln …') };
   for (const f of ['zeigeSuche', 'zeigeStart']) { const alt = window[f]; if (typeof alt === 'function') window[f] = async function () { const r = await alt.apply(this, arguments); try { neutral() } catch (e) {} return r } }
   if (/^#\/einst/.test(location.hash) && !gesperrt) route();
+})();
+
+/* 1.15: Gebiss ausschneiden – findet den Mund automatisch, Rahmen bis höchstens zum Lippenrand, auf Wunsch entlang der
+   Lippen freigestellt. Der Rahmen lässt sich nachziehen. Gespeichert wird immer ein neues Bild in voller Auflösung.
+   Alle Längen sind Anteile der Fotobreite (auch senkrecht), siehe Gebiss.kt. */
+(function () {
+  if (window.__gebiss || typeof lbAuf !== 'function') return; window.__gebiss = 1;
+  const st = document.createElement('style');
+  st.textContent = `
+#gb{position:fixed;inset:0;z-index:70;background:var(--bg,#0b0d12);display:none;flex-direction:column}
+#gb .gk{display:flex;align-items:center;gap:10px;padding:10px 12px}#gb .gk h2{margin:0;font-size:18px;flex:1}
+#gb .gi{flex:1;overflow-y:auto;padding:0 12px 14px;display:flex;flex-direction:column;gap:12px}
+#gbbox{position:relative;width:100%;aspect-ratio:4/3;max-height:52vh;margin:0 auto;background:#000;border-radius:16px;overflow:hidden;touch-action:none;user-select:none}
+#gbbox img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gbbox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#gbr{position:absolute;border:2px solid #fff;box-shadow:0 0 0 2000px rgba(0,0,0,.5);pointer-events:none;display:none}
+#gbr i{position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000}
+#gbr i:nth-child(1){left:-9px;top:-9px}#gbr i:nth-child(2){right:-9px;top:-9px}#gbr i:nth-child(3){left:-9px;bottom:-9px}#gbr i:nth-child(4){right:-9px;bottom:-9px}
+#gbwarte{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c9cee0;font-size:15px;text-align:center;padding:20px}
+#gbtext{font-size:14px;line-height:1.35}
+#gb .gz{display:flex;gap:8px;flex-wrap:wrap}#gb .gz button{flex:1;min-width:120px;padding:11px 8px;font-size:14px}
+#gb .gz button.an{border-color:var(--acc,#6c8cff);background:rgba(108,140,255,.22)}#gb button:disabled{opacity:.4}
+#gbm{display:none;gap:8px;overflow-x:auto}#gbm img{width:84px;height:56px;object-fit:cover;border-radius:10px;border:2px solid transparent;flex:none}#gbm img.an{border-color:var(--acc,#6c8cff)}
+#gbv{display:flex;align-items:center;justify-content:center;height:104px;background:repeating-conic-gradient(#1b1f2a 0 25%,#12151d 0 50%) 0 0/16px 16px;border-radius:14px}
+#gbv canvas{display:block}`;
+  document.head.appendChild(st);
+  const gb = document.createElement('div'); gb.id = 'gb';
+  gb.innerHTML = `<div class="gk"><button id="gbzu" aria-label="Zurück">‹</button><h2>🦷 Gebiss ausschneiden</h2></div>
+<div class="gi"><div id="gbbox"><img id="gbimg" alt=""><svg viewBox="0 0 1000 750" preserveAspectRatio="none"><path id="gbpfad" fill="none" stroke="#7de3b0" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg><div id="gbr"><i></i><i></i><i></i><i></i></div><div id="gbwarte"></div></div>
+<div id="gbtext"></div><div id="gbm"></div>
+<div class="gz"><button data-b="lippen">Mit Lippen</button><button data-b="zaehne">Nur Zähne</button></div>
+<div class="gz"><button data-k="0">▭ Rechteck</button><button data-k="1">👄 Freigestellt</button><button id="gbnah">🔍 Näher ran</button></div>
+<div id="gbv"><canvas></canvas></div>
+<div class="gz"><button class="prim" id="gbsp">💾 Speichern</button><button id="gbord">📁 Anderer Ordner …</button></div></div>`;
+  document.body.appendChild(gb);
+  const q = (s) => gb.querySelector(s);
+  const RAND = .015;               // hauchdünner Rand um den Lippenrand (Anteil der Mundbreite)
+  let G = null;
+
+  // Punkt im Foto ↔ Lage im gedrehten Ausschnitt „s“ (0,0 = Mitte)
+  const hin = (s, x, y) => { const c = Math.cos(s.w), n = Math.sin(s.w), dx = x - s.x, dy = y - s.y; return [c * dx + n * dy, -n * dx + c * dy] };
+  const her = (s, u, v) => { const c = Math.cos(s.w), n = Math.sin(s.w); return [s.x + c * u - n * v, s.y + n * u + c * v] };
+  const url = (s, max) => `/gebiss?id=${G.id}&x=${s.x}&y=${s.y}&w=${s.w}&b=${s.b}&h=${s.h}&max=${max}`;
+
+  /** Umriss als glatte geschlossene Kurve (Catmull-Rom) in Foto-Koordinaten */
+  function kurve(p) {
+    const n = p.length / 2, P = (i) => { i = (i + n) % n; return [p[2 * i], p[2 * i + 1]] }, aus = [];
+    for (let i = 0; i < n; i++) { const a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2);
+      for (let k = 0; k < 6; k++) { const t = k / 6, t2 = t * t, t3 = t2 * t;
+        aus.push([0, 1].map((j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t2 + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t3))) } }
+    return aus;
+  }
+  const mund = () => G.j.muender[G.m];
+  const umriss = () => { const m = mund(); return m ? kurve(G.bereich === 'zaehne' ? m.innen : m.aussen) : null };
+  /** Umriss innerhalb des Rahmens (0…1). Wird der Rahmen gezogen, dehnt sich der Umriss mit. */
+  const form = () => { const o = G.r0; return umriss().map(([x, y]) => { const [u, v] = hin(G.s, x, y); return [(u - o.a) / (o.b - o.a), (v - o.c) / (o.d - o.c)] }) };
+
+  /** Ansicht und Rahmen passend zum gewählten Mund */
+  function aufMund() {
+    const m = mund(), w = { x: 0, y: 0, w: m.w }, grenzen = (p) => { let a = 9e9, b = -9e9, c = 9e9, d = -9e9; for (const [x, y] of p) { const [u, v] = hin(w, x, y); a = Math.min(a, u); b = Math.max(b, u); c = Math.min(c, v); d = Math.max(d, v) } return [a, b, c, d] };
+    const [a, b, c, d] = grenzen(kurve(m.aussen)), [x, y] = her(w, (a + b) / 2, (c + d) / 2);
+    const sb = Math.max((b - a) * 1.8, (d - c) * 1.8 * 4 / 3);
+    G.s = { x, y, w: m.w, b: sb, h: sb * .75 }; G.kontur = G.wahl && !m.nah; rahmenAufMund(); G.nah = false; ansicht();
+  }
+  function rahmenAufMund() {
+    const m = mund(), r = m.b * RAND; let a = 9e9, b = -9e9, c = 9e9, d = -9e9;
+    for (const [x, y] of umriss()) { const [u, v] = hin(G.s, x, y); a = Math.min(a, u); b = Math.max(b, u); c = Math.min(c, v); d = Math.max(d, v) }
+    G.r = { a: a - r, b: b + r, c: c - r, d: d + r }; klemmen(); G.r0 = { ...G.r };
+  }
+  function ganz() { const b = Math.max(1, G.j.hoehe * 4 / 3); return { x: .5, y: G.j.hoehe / 2, w: 0, b, h: b * .75 } }
+  /** So weit darf der Rahmen gehen: bis zum Rand der Ansicht, bei nicht gedrehten Fotos höchstens bis zum Bildrand */
+  function rand() { const s = G.s, g = { a: -s.b / 2, b: s.b / 2, c: -s.h / 2, d: s.h / 2 };
+    if (!s.w) { g.a = Math.max(g.a, -s.x); g.b = Math.min(g.b, 1 - s.x); g.c = Math.max(g.c, -s.y); g.d = Math.min(g.d, G.j.hoehe - s.y) } return g }
+  function klemmen() { const r = G.r, g = rand(); r.a = Math.max(g.a, r.a); r.b = Math.min(g.b, r.b); r.c = Math.max(g.c, r.c); r.d = Math.min(g.d, r.d) }
+
+  /** Näher an den Rahmen heran bzw. wieder zurück – der Rahmen bleibt, wo er ist */
+  function zoomen() {
+    const [x, y] = her(G.s, (G.r.a + G.r.b) / 2, (G.r.c + G.r.d) / 2), rb = G.r.b - G.r.a, rh = G.r.d - G.r.c;
+    if (!G.nah) { const b = Math.max(rb, rh * 4 / 3) * 1.35; G.weit = G.s; G.s = { x, y, w: G.s.w, b, h: b * .75 } }
+    else G.s = G.weit;
+    const [u, v] = hin(G.s, x, y), du = u - (G.r.a + G.r.b) / 2, dv = v - (G.r.c + G.r.d) / 2, o = G.r0;
+    if (o) G.r0 = { a: o.a + du, b: o.b + du, c: o.c + dv, d: o.d + dv };
+    G.r = { a: u - rb / 2, b: u + rb / 2, c: v - rh / 2, d: v + rh / 2 }; klemmen(); G.nah = !G.nah; ansicht();
+  }
+
+  function ansicht() {
+    const im = q('#gbimg'), g = G; warte('Lade …'); G.bild = false;
+    im.onload = () => { if (G !== g) return; G.bild = true; warte(''); zeichnen() };
+    im.onerror = () => { if (G === g) warte('Das Foto lässt sich nicht anzeigen.') };
+    im.src = url(G.s, 1200); zeichnen();
+  }
+  function warte(t) { const w = q('#gbwarte'); w.textContent = t; w.style.display = t ? 'flex' : 'none'; q('#gbimg').style.opacity = t ? .25 : 1 }
+
+  const frei = () => G.kontur && !!mund();
+  function zeichnen() {
+    const m = mund(), s = G.s, r = G.r, e = q('#gbr');
+    gb.querySelectorAll('[data-b]').forEach((b) => { b.classList.toggle('an', !!m && b.dataset.b === G.bereich); b.disabled = !m });
+    gb.querySelectorAll('[data-k]').forEach((b) => { b.classList.toggle('an', (b.dataset.k === '1') === frei()); if (b.dataset.k === '1') b.disabled = !m });
+    q('#gbnah').textContent = G.nah ? '↔ Zurück' : '🔍 Näher ran'; q('#gbsp').disabled = q('#gbord').disabled = !G.bild || G.speichert;
+    e.style.display = G.bild ? 'block' : 'none';
+    e.style.left = (r.a / s.b + .5) * 100 + '%'; e.style.width = (r.b - r.a) / s.b * 100 + '%'; e.style.top = (r.c / s.h + .5) * 100 + '%'; e.style.height = (r.d - r.c) / s.h * 100 + '%';
+    const p = frei() && G.bild ? form().map(([u, v]) => (((r.a + u * (r.b - r.a)) / s.b + .5) * 1000).toFixed(1) + ' ' + (((r.c + v * (r.d - r.c)) / s.h + .5) * 750).toFixed(1)) : null;
+    q('#gbpfad').setAttribute('d', p ? 'M' + p.join('L') + 'Z' : '');
+    const bp = Math.round((r.b - r.a) * G.j.breite_px), hp = Math.round((r.d - r.c) * G.j.breite_px); let t, ok = false;
+    if (!m) t = 'Kein Mund gefunden. Zieh den Rahmen selbst über das Gebiss.';
+    else if (m.nah) t = 'Kein ganzes Gesicht im Bild: Der Rahmen ist nur ein Vorschlag. Bitte prüfen und bei Bedarf nachziehen.';
+    else if (!m.sicher) t = 'Nicht ganz sicher (von der Seite, verdeckt oder unscharf). Bitte Rahmen prüfen und bei Bedarf nachziehen.';
+    else if (m.offen < .06) t = 'Mund gefunden, aber er ist fast geschlossen. Zähne sind kaum zu sehen.';
+    else { t = '✓ Gebiss gefunden.'; ok = true }
+    q('#gbtext').innerHTML = `<span class="${ok ? 'ok' : 'warn'}">${t}</span> <span style="color:var(--muted)">${fmt(bp)} × ${fmt(hp)} Pixel${bp < 150 ? ' – klein, wird vergrößert unscharf' : ''}</span>`;
+    vorschau();
+  }
+  function vorschau() {
+    const c = q('#gbv canvas'), im = q('#gbimg'); if (!G.bild || !im.naturalWidth) { c.width = c.height = 1; return }
+    const s = G.s, r = G.r, f = im.naturalWidth / s.b, w = Math.max(1, Math.round((r.b - r.a) * f)), h = Math.max(1, Math.round((r.d - r.c) * f));
+    const z = Math.min((c.parentNode.clientWidth - 24) / w, 92 / h); c.style.width = w * z + 'px'; c.style.height = h * z + 'px';
+    c.width = w; c.height = h; const g = c.getContext('2d');
+    if (frei()) { g.beginPath(); form().forEach(([u, v], i) => g[i ? 'lineTo' : 'moveTo'](u * w, v * h)); g.closePath(); g.clip() }
+    g.drawImage(im, (r.a + s.b / 2) * f, (r.c + s.h / 2) * f, w, h, 0, 0, w, h);
+  }
+
+  // ---- Rahmen mit dem Finger ziehen: Ecken und Kanten ändern die Größe, innen verschiebt ----
+  (() => {
+    const box = q('#gbbox'); let z = null;
+    const ort = (e) => { const b = box.getBoundingClientRect(); return [((e.clientX - b.left) / b.width - .5) * G.s.b, ((e.clientY - b.top) / b.height - .5) * G.s.h, G.s.b / b.width] };
+    box.addEventListener('pointerdown', (e) => {
+      if (!G || !G.bild || z) return; const [u, v, px] = ort(e), r = G.r, nah = 30 * px;
+      if (u < r.a - nah || u > r.b + nah || v < r.c - nah || v > r.d + nah) return;
+      // bei kleinem Rahmen bleibt die Mitte zum Verschieben frei
+      const gx = Math.min(nah, (r.b - r.a) * .3), gy = Math.min(nah, (r.d - r.c) * .3);
+      z = { id: e.pointerId, u, v, r: { ...r }, x: u < r.a + gx ? 'a' : u > r.b - gx ? 'b' : '', y: v < r.c + gy ? 'c' : v > r.d - gy ? 'd' : '' };
+      box.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    box.addEventListener('pointermove', (e) => {
+      if (!z || e.pointerId !== z.id || !G) return; const [u, v] = ort(e), du = u - z.u, dv = v - z.v, g = rand(), min = G.s.b * .04, r = { ...z.r };
+      if (!z.x && !z.y) { const x = Math.max(g.a - r.a, Math.min(g.b - r.b, du)), y = Math.max(g.c - r.c, Math.min(g.d - r.d, dv)); r.a += x; r.b += x; r.c += y; r.d += y }
+      if (z.x === 'a') r.a = Math.max(g.a, Math.min(r.b - min, r.a + du)); if (z.x === 'b') r.b = Math.min(g.b, Math.max(r.a + min, r.b + du));
+      if (z.y === 'c') r.c = Math.max(g.c, Math.min(r.d - min, r.c + dv)); if (z.y === 'd') r.d = Math.min(g.d, Math.max(r.c + min, r.d + dv));
+      G.r = r; zeichnen();
+    });
+    const los = (e) => { if (z && e.pointerId === z.id) z = null };
+    box.addEventListener('pointerup', los); box.addEventListener('pointercancel', los);
+  })();
+
+  // ---- Öffnen, Schließen, Speichern ----
+  window.gebissAuf = async function (id) {
+    const g = G = { id, j: { muender: [], hoehe: .75, breite_px: 0 }, m: 0, s: { x: .5, y: .375, w: 0, b: 1, h: .75 }, r: { a: 0, b: 0, c: 0, d: 0 },
+      bereich: 'lippen', kontur: false, wahl: lsGet('gebissForm', '0') === '1', r0: null, bild: false, nah: false };
+    gb.style.display = 'flex'; q('.gi').scrollTop = 0; q('#gbimg').removeAttribute('src'); q('#gbm').style.display = 'none'; zeichnen();
+    q('#gbtext').textContent = ''; warte('🦷 Suche das Gebiss …');
+    let j; try { j = await api('/api/gebiss?id=' + id) } catch (e) { if (G === g) zu(); return }
+    if (G !== g) return; G.j = j;
+    if (!j.muender.length) { G.s = ganz(); G.r = { a: -.2, b: .2, c: -.1, d: .1 }; ansicht(); return }
+    if (j.muender.length > 1) { const l = q('#gbm'); l.style.display = 'flex';
+      l.innerHTML = j.muender.map((m, i) => { const n = m.aussen.length / 2; let x = 0, y = 0; for (let k = 0; k < n; k++) { x += m.aussen[2 * k] / n; y += m.aussen[2 * k + 1] / n }
+        return `<img data-m="${i}" class="${i ? '' : 'an'}" alt="Mund ${i + 1}" src="${url({ x, y, w: m.w, b: m.b * 1.5, h: m.b }, 170)}">` }).join('') }
+    aufMund();
+  };
+  function zu() { gb.style.display = 'none'; q('#gbimg').removeAttribute('src'); if (G) { G = null; if (!gesperrt) fetch('/api/gebiss_zu').catch(() => {}) } }
+  window.gebissZu = zu;
+  async function speichern(ziel) {
+    if (!G || !G.bild || G.speichert) return; const g = G, s = G.s, r = G.r; G.speichert = true; zeichnen();
+    const [x, y] = her(s, (r.a + r.b) / 2, (r.c + r.d) / 2), d = { id: G.id, x, y, w: s.w, b: r.b - r.a, h: r.d - r.c, ...ziel };
+    if (frei()) d.form = form().flat();
+    try {
+      const j = await api('/api/gebiss_speichern', d); await laden(); status();
+      toast(`🦷 Gespeichert in „${PM[j.ordner] ? PM[j.ordner].name : 'Gebiss-Ausschnitte'}“`, 'Ansehen', () => { lbZu(); location.hash = '#/p/' + j.ordner });
+      if (G === g) { if (g.j.muender.length > 1) { g.speichert = false; zeichnen() } else zu() }
+    } catch (e) { if (G === g) { g.speichert = false; zeichnen() } }
+  }
+  q('#gbzu').onclick = zu;
+  q('#gbsp').onclick = () => speichern({});
+  q('#gbord').onclick = () => { if (G && G.bild) picker({ titel: 'Ausschnitt speichern', hinweis: 'In welchen Ordner?', bild: '/thumb/' + G.id }, (z, neu) => speichern(neu ? { name: neu } : { nach: z })) };
+  q('#gbnah').onclick = () => { if (G && G.bild) zoomen() };
+  gb.addEventListener('click', (e) => {
+    if (!G) return; const b = e.target.closest('[data-b]'), k = e.target.closest('[data-k]'), m = e.target.closest('[data-m]');
+    if (b && mund() && G.bild) { G.bereich = b.dataset.b; aufMund() }
+    if (k) { G.kontur = G.wahl = k.dataset.k === '1'; try { localStorage.setItem('gebissForm', k.dataset.k) } catch (x) {} zeichnen() }
+    if (m) { G.m = +m.dataset.m; q('#gbm').querySelectorAll('img').forEach((i) => i.classList.toggle('an', i === m)); aufMund() }
+  });
+  // Zurück-Taste und Sperre: erst diese Ansicht schließen
+  const offen = () => gb.style.display === 'flex', altZurueck = window.zurueck, altSperren = window.sperren;
+  window.zurueck = function () { if (!gesperrt && offen() && $('#pk').style.display !== 'flex') { zu(); return true } return altZurueck.apply(this, arguments) };
+  if (altSperren) window.sperren = function () { zu(); return altSperren.apply(this, arguments) };
 })();
