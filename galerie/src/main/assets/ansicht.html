@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fotos</title>
+<style>
+:root{--bg:#0b0d12;--panel:#151821;--panel2:#1d212c;--line:#272c39;--text:#eef0f5;--muted:#9097a8;--acc:#6c8cff}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 18px;background:rgba(11,13,18,.96);border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .st{color:var(--muted);font-size:13px;white-space:nowrap}
+button,.knopf{background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:11px;padding:8px 13px;font-size:14px;cursor:pointer;text-decoration:none}
+button:hover,.knopf:hover{border-color:#3a4256}
+input{background:var(--panel2);color:inherit;border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:14px;width:220px}
+main{padding:16px 18px 40px;max-width:1500px;margin:0 auto}
+.ordner{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.o{background:var(--panel);border:1px solid #232836;border-radius:16px;overflow:hidden;cursor:pointer;transition:transform .12s}
+.o:hover{transform:translateY(-2px);border-color:#3a4256}
+.o .bild{aspect-ratio:1;background:#10131a center/cover no-repeat}
+.o .t{padding:9px 11px}.o b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.o span{color:var(--muted);font-size:12.5px}
+.o.weg{opacity:.75}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px}
+.f{aspect-ratio:1;background:#151821;overflow:hidden;border-radius:6px;cursor:zoom-in;content-visibility:auto;contain-intrinsic-size:150px 150px}
+.f img{width:100%;height:100%;object-fit:cover;display:block}
+.leer{color:var(--muted);padding:40px 0;text-align:center}
+.hin{color:var(--muted);font-size:13px;margin:0 0 14px}
+#lb{position:fixed;inset:0;background:#000;z-index:20;display:none;align-items:center;justify-content:center}
+#lb img{max-width:100vw;max-height:100vh;object-fit:contain;user-select:none}
+#lb .oben{position:absolute;top:0;left:0;right:0;display:flex;gap:10px;align-items:center;padding:12px 16px;background:linear-gradient(#000c,#0000)}
+#lb .oben span{flex:1;font-size:14px;color:#ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lb .pf{position:absolute;top:50%;transform:translateY(-50%);width:56px;height:76px;font-size:30px;background:#0006;border:0;border-radius:14px;color:#fff}
+#lb .l{left:10px}#lb .r{right:10px}
+</style>
+</head>
+<body>
+<header><button id="zurueck" style="display:none">‹ Ordner</button><h1 id="titel">Fotos</h1><input id="suche" placeholder="Ordner suchen …"><span class="st" id="stand"></span></header>
+<main id="inhalt"><div class="leer">Lade …</div></main>
+<div id="lb"><img id="lbimg" alt=""><div class="oben"><button id="lbzu">✕</button><span id="lbtext"></span><a class="knopf" id="lborig" target="_blank">Original</a></div>
+<button class="pf l" id="lbl">‹</button><button class="pf r" id="lbr">›</button></div>
+<script src="_Galerie-Daten/daten.js"></script>
+<script>
+(function () {
+  const D = window.GALERIE;
+  const $ = (s) => document.querySelector(s);
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pfad = (o, f) => encodeURIComponent(o.dir) + '/' + encodeURIComponent(f[0]);
+  const zahl = (n) => n.toLocaleString('de-DE');
+  if (!D) { $('#inhalt').innerHTML = '<div class="leer">Die Liste fehlt (Ordner „_Galerie-Daten“). Einmal in der App „Kopieren“ starten.</div>'; return; }
+  $('#stand').textContent = 'Stand ' + D.stand + ' · ' + zahl(D.ordner.reduce((s, o) => s + o.fotos.length, 0)) + ' Fotos';
+  let akt = null, liste = [], pos = 0, gezeigt = 0, beob = null;
+
+  function start() {
+    akt = null; $('#zurueck').style.display = 'none'; $('#suche').style.display = ''; $('#titel').textContent = 'Fotos';
+    const q = $('#suche').value.trim().toLowerCase();
+    const os = D.ordner.map((o, i) => [o, i]).filter(([o]) => !q || o.name.toLowerCase().includes(q));
+    $('#inhalt').innerHTML = os.length ? '<div class="ordner">' + os.map(([o, i]) =>
+      `<div class="o${o.weg ? ' weg' : ''}" data-i="${i}"><div class="bild"${o.fotos[0] ? ` style="background-image:url('${pfad(o, o.fotos[0]).replace(/'/g, '%27')}')"` : ''}></div>` +
+      `<div class="t"><b>${esc(o.name)}</b><span>${zahl(o.fotos.length)} Fotos</span></div></div>`).join('') + '</div>' : '<div class="leer">Kein Ordner gefunden.</div>';
+    document.querySelectorAll('.o').forEach((e) => (e.onclick = () => { location.hash = 'o' + e.dataset.i; }));
+    window.scrollTo(0, 0);
+  }
+
+  function ordner(i) {
+    const o = D.ordner[i]; if (!o) return start();
+    akt = o; liste = o.fotos; gezeigt = 0;
+    $('#zurueck').style.display = ''; $('#suche').style.display = 'none'; $('#titel').textContent = o.name + ' · ' + zahl(o.fotos.length);
+    $('#inhalt').innerHTML = (o.weg ? '<p class="hin">Diese Fotos gibt es in der App nicht mehr. Sie bleiben hier sicher liegen.</p>' : '') +
+      (liste.length ? '<div class="fotos" id="raster"></div><div id="mehr" style="height:1px"></div>' : '<div class="leer">Keine Fotos in diesem Ordner.</div>');
+    window.scrollTo(0, 0);
+    if (!liste.length) return;
+    if (beob) beob.disconnect();
+    beob = new IntersectionObserver((e) => { if (e[0].isIntersecting) mehr(); }, { rootMargin: '1500px' });
+    mehr(); beob.observe($('#mehr'));
+  }
+  function mehr() {
+    const r = $('#raster'); if (!r || gezeigt >= liste.length) return;
+    const bis = Math.min(liste.length, gezeigt + 240);
+    let h = '';
+    for (let k = gezeigt; k < bis; k++) h += `<div class="f" data-k="${k}"><img loading="lazy" decoding="async" src="${pfad(akt, liste[k])}" alt=""></div>`;
+    r.insertAdjacentHTML('beforeend', h); gezeigt = bis;
+  }
+  $('#inhalt').addEventListener('click', (e) => { const f = e.target.closest('.f'); if (f) auf(+f.dataset.k); });
+
+  function auf(k) { pos = k; zeig(); $('#lb').style.display = 'flex'; }
+  function zu() { $('#lb').style.display = 'none'; $('#lbimg').removeAttribute('src'); }
+  function zeig() {
+    const f = liste[pos]; if (!f) return;
+    const p = pfad(akt, f); $('#lbimg').src = p; $('#lborig').href = p;
+    $('#lbtext').textContent = `${pos + 1} / ${zahl(liste.length)} · ${f[0]}` + (f[1] ? ' · ' + new Date(f[1]).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+    [pos - 1, pos + 1].forEach((k) => { if (liste[k]) new Image().src = pfad(akt, liste[k]); });
+  }
+  function nav(d) { const n = pos + d; if (n >= 0 && n < liste.length) { pos = n; zeig(); } }
+  $('#lbzu').onclick = zu; $('#lbl').onclick = () => nav(-1); $('#lbr').onclick = () => nav(1);
+  $('#lbimg').onclick = zu;
+  document.addEventListener('keydown', (e) => {
+    if ($('#lb').style.display !== 'flex') { if (e.key === 'Escape' && akt) history.back(); return; }
+    if (e.key === 'ArrowLeft') nav(-1); else if (e.key === 'ArrowRight') nav(1); else if (e.key === 'Escape') zu();
+  });
+  let tx = null;
+  $('#lb').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  $('#lb').addEventListener('touchend', (e) => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) nav(d < 0 ? 1 : -1); tx = null; });
+  $('#zurueck').onclick = () => { location.hash = ''; };
+  $('#suche').oninput = start;
+  function route() { zu(); const m = location.hash.match(/^#o(\d+)$/); if (m) ordner(+m[1]); else start(); }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
