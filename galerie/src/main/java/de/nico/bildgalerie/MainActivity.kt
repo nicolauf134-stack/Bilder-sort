@@ -12,6 +12,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.Settings
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
@@ -195,6 +196,13 @@ class MainActivity : ComponentActivity() {
                 c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 c.hide(WindowInsetsCompat.Type.systemBars())
             } else c.show(WindowInsetsCompat.Type.systemBars())
+        }
+
+        /** Bildschirm anlassen, solange die Gesichtserkennung läuft (sonst sperrt sich die App und die Arbeit stoppt) */
+        @JavascriptInterface
+        fun bildschirmAn(an: Boolean) = runOnUiThread {
+            if (an) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         }
 
         /** Studio & KI-Assistent vom PC öffnen (über das WLAN) */

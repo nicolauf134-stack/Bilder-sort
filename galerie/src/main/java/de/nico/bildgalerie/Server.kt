@@ -22,7 +22,11 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
     private val gthumbs = File(ctx.cacheDir, "gthumbs")
 
     init {
-        Thread { store.zusatzBereit(); HandySicherung.init(ctx); Papierkorb.aufraeumen(ctx) }.start()
+        Thread {
+            store.zusatzBereit(); HandySicherung.init(ctx); Papierkorb.aufraeumen(ctx)
+            // Gesichtserkennung: neue Fotos nachprüfen, falls eingeschaltet
+            try { Gesichter.start(ctx) } catch (_: Throwable) {}
+        }.start()
     }
 
     private fun json(o: Any, status: Response.Status = Response.Status.OK): Response =
@@ -225,6 +229,7 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 .put("ohne", anzahlOhne()).put("cv", prefs.coverVersion)
             "/api/person" -> JSONObject().put("bilder", store.bilderVon(param("id")!!.toLong()))
             "/api/ohne" -> {
+                Gesichter.vorschlaegeBeiBedarf(ctx)
                 val neu = store.neuOffenIds()
                 val alle = store.ohne()
                 val arr = JSONArray()
@@ -260,10 +265,11 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
             "/api/galerie" -> JSONObject().put("bilder", Neu.galerie(ctx))
             "/api/neu_uebernehmen" -> {
                 val (ok, f, sichtbar) = Neu.uebernehmen(ctx, ids(d, "medien"))
-                if (ok > 0) { Neu.start(ctx); Schaerfe.start(ctx) }
+                if (ok > 0) { Neu.start(ctx); Schaerfe.start(ctx); Gesichter.start(ctx) }
                 JSONObject().put("ok", true).put("anzahl", ok).put("fehler_anzahl", f).put("sichtbar", sichtbar)
             }
             "/api/neu" -> {
+                Gesichter.vorschlaegeBeiBedarf(ctx)
                 if (!Neu.laeuft && prefs.pc.isNotBlank() &&
                     (store.neuNichtHochgeladen().isNotEmpty() || store.neuZuPruefen().isNotEmpty())) Neu.start(ctx)
                 JSONObject().put("bilder", store.neuListe()).put("laeuft", Neu.laeuft).put("text", Neu.text)
@@ -281,6 +287,11 @@ class Server(private val ctx: Context) : NanoHTTPD("127.0.0.1", 0) {
                 JSONObject().put("bilder", store.papierkorbListe(Papierkorb.TAGE)).put("tage", Papierkorb.TAGE)
             }
             "/api/schaerfe" -> { Schaerfe.start(ctx); JSONObject().put("ok", true) }
+            // Gesichtserkennung auf dem Handy
+            "/api/gesichter" -> Gesichter.status(ctx)
+            "/api/gesichter_start" -> { Gesichter.einschalten(ctx); JSONObject().put("ok", true) }
+            "/api/gesichter_pause" -> { Gesichter.pause(ctx); JSONObject().put("ok", true) }
+            "/api/gesichter_neu_rechnen" -> { Gesichter.neuRechnenStart(ctx); JSONObject().put("ok", true) }
             "/api/verschieben" -> { store.verschieben(d.getLong("von"), d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
             "/api/entfernen" -> { store.entfernen(d.getLong("person"), ids(d)); JSONObject().put("ok", true) }
             "/api/hinzufuegen" -> { store.hinzufuegen(d.getLong("nach"), ids(d)); JSONObject().put("ok", true) }
