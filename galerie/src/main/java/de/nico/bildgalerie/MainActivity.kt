@@ -3,6 +3,7 @@ package de.nico.bildgalerie
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -156,6 +157,12 @@ class MainActivity : ComponentActivity() {
         if (::web.isInitialized && !webTot && !StudioActivity.offen) web.evaluateJavascript("if(window.sperren)sperren()", null)
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Gesichtserkennung fortsetzen, falls sie unterbrochen wurde oder neue Fotos da sind (liest die Datenbank → eigener Thread)
+        Thread { try { Gesichter.start(applicationContext) } catch (_: Throwable) {} }.apply { priority = Thread.MIN_PRIORITY }.start()
+    }
+
     override fun onResume() {
         super.onResume()
         if (!::web.isInitialized || webTot) return
@@ -203,6 +210,17 @@ class MainActivity : ComponentActivity() {
         fun bildschirmAn(an: Boolean) = runOnUiThread {
             if (an) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+
+        /** Einmalig fragen, ob die App die unauffällige Meldung „Rechner“ der Hintergrund-Erkennung zeigen darf (ab Android 13) */
+        @JavascriptInterface
+        fun meldungErlauben() = runOnUiThread {
+            if (Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return@runOnUiThread
+            val p = getSharedPreferences("gesichter", Context.MODE_PRIVATE)
+            if (p.getBoolean("meldung_gefragt", false)) return@runOnUiThread
+            p.edit().putBoolean("meldung_gefragt", true).apply()
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
         }
 
         /** Studio & KI-Assistent vom PC öffnen (über das WLAN) */

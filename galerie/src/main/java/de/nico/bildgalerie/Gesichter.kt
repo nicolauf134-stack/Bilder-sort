@@ -5,6 +5,8 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.ContentValues
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.graphics.Bitmap
@@ -70,6 +72,7 @@ object Gesichter {
     @Volatile private var rechnet = false
     @Volatile private var stand = ""
     private val pruefend = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val startend = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private const val MODELL_FINDEN = "gesicht/det_10g.onnx"
     private const val MODELL_ABDRUCK = "gesicht/w600k_r50.onnx"
@@ -124,8 +127,36 @@ object Gesichter {
         stopp = true
     }
 
-    /** Startet die Arbeit im Hintergrund, wenn die Erkennung eingeschaltet ist (prüft nur Fotos, die noch fehlen). */
+    /** Arbeit nur kurz anhalten (z. B. Zeitlimit von Android) – bleibt eingeschaltet und macht später weiter. */
+    fun unterbrechen() {
+        stopp = true
+    }
+
+    /**
+     * Startet die Arbeit, wenn die Erkennung eingeschaltet ist und noch Fotos fehlen – möglichst als Hintergrund-Dienst,
+     * damit sie auch bei gesperrter App weiterläuft. Nicht aus dem Hauptthread aufrufen (liest die Datenbank).
+     */
     fun start(ctx: Context) {
+        if (!an(ctx) || laeuft || !startend.compareAndSet(false, true)) return
+        try {
+            val app = ctx.applicationContext
+            val offen = try { arbeitsliste(app).size } catch (_: Throwable) { 0 }
+            if (offen == 0) {
+                vorschlaegeBeiBedarf(app)
+                return
+            }
+            try {
+                ContextCompat.startForegroundService(app, Intent(app, GesichterDienst::class.java))
+            } catch (_: Throwable) {
+                arbeitStarten(app)   // Android erlaubt den Dienst gerade nicht: dann nur, solange die App offen ist
+            }
+        } finally {
+            startend.set(false)
+        }
+    }
+
+    /** Die eigentliche Arbeit im Hintergrund-Thread starten (prüft nur Fotos, die noch fehlen). */
+    fun arbeitStarten(ctx: Context) {
         if (!an(ctx)) return
         synchronized(this) {
             if (laeuft) return
@@ -171,7 +202,8 @@ object Gesichter {
         val vorschlaege = Store.get(ctx).readableDatabase.rawQuery(
             """SELECT COUNT(*) FROM gesicht_vorschlag v JOIN images i ON i.id=v.image_id AND i.path IS NOT NULL""", null
         ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
-        return JSONObject().put("an", an(ctx)).put("laeuft", laeuft).put("fertig", fertig).put("gesamt", gesamt)
+        return JSONObject().put("an", an(ctx)).put("laeuft", laeuft).put("dienst", GesichterDienst.aktiv)
+            .put("fertig", fertig).put("gesamt", gesamt)
             .put("text", text).put("problem", fehler)   // nicht „fehler“: das würde die Oberfläche als Fehlermeldung zeigen
             .put("bilder", bilder).put("gesichter", anzahlGesichter(ctx))
             .put("personen", prefs(ctx).getInt("personen", 0)).put("vorschlaege", vorschlaege)

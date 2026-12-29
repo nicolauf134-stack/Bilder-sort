@@ -333,7 +333,9 @@
 /* 1.13.0: Gesichtserkennung direkt auf dem Handy (Einrichten → „Gesichtserkennung“) */
 (function () {
   if (window.__gesichter) return; window.__gesichter = 1;
-  let timer = null, bildschirm = false;
+  let timer = null, bildschirm = false, gefragt = false;
+  // Einmal fragen, ob die unauffällige Meldung „Rechner“ gezeigt werden darf (die App fragt höchstens einmal überhaupt)
+  const meldungFragen = () => { if (gefragt) return; gefragt = true; try { if (window.Android && Android.meldungErlauben) Android.meldungErlauben() } catch (e) {} };
   const anlassen = (an) => { if (an === bildschirm) return; bildschirm = an; try { if (window.Android && Android.bildschirmAn) Android.bildschirmAn(an) } catch (e) {} };
   function malen(s) {
     const e = document.getElementById('gsstatus');
@@ -345,7 +347,8 @@
       `<div style="margin-top:8px">${fmt(s.bilder)} Fotos geprüft · ${fmt(s.gesichter)} Gesichter · ${fmt(s.personen)} Personen erkannt · <b>${fmt(s.vorschlaege)} Vorschläge</b></div>`;
     const k = document.getElementById('gsknopf');
     if (k) k.textContent = s.an ? '⏸ Pause' : (s.bilder ? '▶ Weiter' : '▶ Einschalten');
-    anlassen(!!s.laeuft);
+    anlassen(!!s.laeuft && !s.dienst);   // nur nötig, wenn Android den Hintergrund-Dienst nicht erlaubt hat
+    if (s.an) meldungFragen();
     if (!s.laeuft && timer) { clearInterval(timer); timer = null }
   }
   async function holen() { try { malen(await api('/api/gesichter')) } catch (e) {} }
@@ -358,14 +361,16 @@
     f.innerHTML = '<h3>🙂 Gesichtserkennung</h3><div class="hinweis">Erkennt Gesichter direkt auf dem Handy und schlägt für unsortierte Fotos ' +
       'den passenden Personen-Ordner vor (⭐ in „Sortieren“, „Neu“ und beim Swipen). Läuft ohne Internet und ohne PC – die Fotos und ' +
       'die Gesichtsdaten verlassen das Handy nicht. Gelernt wird aus Ordnern, in denen eine Person klar überwiegt.</div>' +
-      '<div class="hinweis" style="margin-top:6px">Der erste Durchlauf dauert je nach Anzahl der Fotos eine Weile. <b>App dabei offen lassen</b>, ' +
-      'am besten am Ladekabel – der Bildschirm bleibt so lange an. Danach werden nur noch neue Fotos geprüft.</div>' +
+      '<div class="hinweis" style="margin-top:6px">Der erste Durchlauf dauert je nach Anzahl der Fotos eine Weile – am besten am Ladekabel. ' +
+      'Er läuft auch weiter, wenn die App gesperrt oder der Bildschirm aus ist; Android zeigt dabei eine unauffällige Meldung „Rechner“, ' +
+      'die wieder verschwindet, sobald alles geprüft ist. Danach werden nur noch neue Fotos geprüft.</div>' +
       '<div id="gsstatus" class="hinweis" style="margin-top:8px">…</div>' +
       '<button class="prim voll" id="gsknopf" style="margin-top:8px">▶ Einschalten</button>' +
       '<button class="voll" id="gsneu" style="margin-top:6px">↻ Vorschläge neu berechnen</button>';
     nach.insertAdjacentElement('afterend', f);
     document.getElementById('gsknopf').onclick = async () => {
       const s = await api('/api/gesichter');
+      if (!s.an) meldungFragen();
       await api(s.an ? '/api/gesichter_pause' : '/api/gesichter_start', {});
       holen(); beobachten();
     };
@@ -378,5 +383,5 @@
   new MutationObserver(einbauen).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   einbauen();
   // Läuft die Erkennung (z. B. nach dem App-Start mit neuen Fotos), Bildschirm anlassen, auch außerhalb von Einrichten
-  setInterval(async () => { if (timer) return; try { const s = await api('/api/gesichter'); anlassen(!!s.laeuft) } catch (e) {} }, 10000);
+  setInterval(async () => { if (timer) return; try { const s = await api('/api/gesichter'); anlassen(!!s.laeuft && !s.dienst) } catch (e) {} }, 10000);
 })();
